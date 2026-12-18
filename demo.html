@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>DEMO · Legajos escolares</title>
+<title>Demo · Legajos escolares</title>
 <!-- PWA-INI -->
 <link rel="manifest" href="manifest-legajos3.json">
 <meta name="theme-color" content="#1F2A2E">
@@ -80,6 +80,8 @@
 })();
 </script>
 <!-- PWA-FIN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.2/firebase-app-compat.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/10.12.2/firebase-firestore-compat.min.js"></script>
+<script>window.__RF=window.firebase;</script>
 <script>/* Demo: base de datos en memoria. Nada se guarda ni sale de este navegador. */
 (function(){
 const S={};window.__S=S;
@@ -7902,7 +7904,9 @@ async function colaAccesoPintar(box, todos) {
   try { const d = await db.collection("configuracion").doc("colaAcceso").get(); ctl = d.exists ? d.data() : {}; } catch (e) {}
   try { (await db.collection("colaAcceso").get()).forEach((d) => cola.push({ id: d.id, ...d.data() })); } catch (e) {}
   try { (await appDb.collection("usuarios").get()).forEach((d) => usuarios.set(d.id.toLowerCase(), d.data())); } catch (e) {}
-  // Quiénes: familias que ya tienen la bienvenida enviada pero todavía no entraron a la app
+  let alumnosAct = [];
+  try { (await db.collection("alumnos").get()).forEach((d) => { const v = d.data(); if (v.estado === "inactivo" || v.estado === "egresado" || v.estado === "baja" || v.soloMail) return; alumnosAct.push({ id: d.id, ...v }); }); } catch (e) {}
+  // Quiénes: todas las familias que todavía no entraron a la app (las que ya tienen bienvenida y las que no)
   const cand = new Map();
   todos.filter((e) => e.estado === "procesado" && e.bienvenidaEnviada).forEach((e) => {
     const ids = Object.values(e.procesados || {}).filter((x) => x && x.alumnoId && (x.accion === "alta" || x.accion === "actualizado")).map((x) => x.alumnoId);
@@ -7914,20 +7918,30 @@ async function colaAccesoPintar(box, todos) {
       ids.forEach((i) => { const a = cand.get(mm).alumnoIds; if (!a.includes(i) && a.length < 10) a.push(i); });
     });
   });
+  // También las familias cargadas por importación o por Secretaría (sin pasar por el formulario): mails del legajo de cada alumno activo
+  alumnosAct.forEach((a) => {
+    const c1 = a.contacto1 || {}, c2 = a.contacto2 || {};
+    [[a.emailContacto, [c1.nombre, c1.apellido].filter(Boolean).join(" ")], [c1.email, [c1.nombre, c1.apellido].filter(Boolean).join(" ")], [c2.email, [c2.nombre, c2.apellido].filter(Boolean).join(" ")]].forEach(([m, n]) => {
+      const mm = String(m || "").trim().toLowerCase(); if (!valido(mm)) return;
+      const u = usuarios.get(mm); if (u && u.ultimaConexion) return;
+      if (!cand.has(mm)) cand.set(mm, { email: mm, nombre: n || "", alumnoIds: [] });
+      const arr = cand.get(mm).alumnoIds; if (!arr.includes(a.id) && arr.length < 10) arr.push(a.id);
+    });
+  });
   const pend = cola.filter((c) => c.estado === "pendiente"), env = cola.filter((c) => c.estado === "enviado"), err = cola.filter((c) => c.estado === "error");
   const yaEnCola = new Set(pend.map((c) => String(c.email).toLowerCase()));
   const nuevos = [...cand.values()].filter((c) => !yaEnCola.has(c.email));
   const porTanda = Number(ctl.porTanda) || 20;
   const horas = (n) => { const m = Math.ceil(n / porTanda) * 15; return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60 ? (m % 60) + " min" : ""}` : `${m} min`; };
   cont.innerHTML = `<div class="card" style="border-left:5px solid #2a56a0;margin-top:14px">
-    <h3 style="margin:0 0 4px">Reenviar el mail de acceso (en tandas)</h3>
-    <p class="muted" style="margin:0 0 8px;font-size:13.5px">Manda de nuevo el mail de bienvenida a las familias que <strong>todavía no entraron a la app</strong>, de a pocos cada 15 minutos para que la casilla de mail no se bloquee. El mail lleva el link para elegir la contraseña.</p>
+    <h3 style="margin:0 0 4px">Mail de acceso a quienes no entraron (en tandas)</h3>
+    <p class="muted" style="margin:0 0 8px;font-size:13.5px">Manda el mail de acceso a <strong>todas las familias que todavía no entraron a la app</strong> (las que ya recibieron la bienvenida y las que nunca la recibieron; no incluye a las marcadas «solo mail»), de a pocos cada 15 minutos para que la casilla de mail no se bloquee. El mail lleva el link para elegir la contraseña.</p>
     ${ctl.pausada ? `<div style="background:#fdecea;border-left:5px solid #b23a2e;border-radius:6px;padding:10px 12px;margin-bottom:10px;font-size:14px"><strong>⛔ La cola se frenó sola.</strong> ${esc(ctl.motivo || "Los últimos mails fallaron.")}<br><span class="muted">Revisá que la casilla de mail esté habilitada y probá con un envío suelto. Después tocá «Reanudar».</span><br><button class="btn" id="cola-reanudar" style="margin-top:8px">Reanudar el envío</button></div>` : ""}
     <p style="margin:0 0 8px;font-size:14px">Familias que no entraron todavía: <strong>${cand.size}</strong> · En la cola: <strong>${pend.length}</strong> esperando · ${env.length} enviados · ${err.length} con error</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
       <label style="font-size:13px">Mails por tanda <input type="number" id="cola-tanda" min="1" max="100" value="${porTanda}" style="width:64px"></label>
       <button class="btn secondary" id="cola-guardar-tanda">Guardar</button>
-      <button class="btn" id="cola-armar" ${nuevos.length ? "" : "disabled"}>Reenviar a ${nuevos.length} familia(s)</button>
+      <button class="btn" id="cola-armar" ${nuevos.length ? "" : "disabled"}>Enviar el mail a ${nuevos.length} familia(s) que no entraron</button>
       ${pend.length ? `<button class="btn secondary" id="cola-cancelar">Cancelar los ${pend.length} que esperan</button>` : ""}
       <span id="cola-msg" class="muted"></span></div>
     <p class="muted" style="font-size:12px;margin:8px 0 0">${nuevos.length ? `Con ${porTanda} por tanda, se terminan de mandar en unas ${horas(nuevos.length)}. ` : ""}Cada tanda sale cada 15 minutos. Si no sabés el límite por hora de tu casilla, dejá 20. Si el mail de bienvenida está en pausa, la cola espera.</p>
@@ -20053,7 +20067,217 @@ window.mostrarModalEditarArticulo  = mostrarModalEditarArticulo;
   document.addEventListener('DOMContentLoaded',barrer);barrer();
 })();
 </script>
-<div id="demo-banner" style="position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:99999;background:#13134F;color:#F2EADC;padding:8px 16px;border-radius:999px;font:600 13px Assistant,system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.25)">Demo con datos inventados: nada se guarda. Al recargar, vuelve todo al principio.</div><script>(function(){
+<script>(function(firebase){
+// ───────── Utilidades ─────────
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=(q,r)=>(r||document).querySelector(q);
+const $$=(q,r)=>[...(r||document).querySelectorAll(q)];
+const fechaOk=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'');
+const fmtF=s=>fechaOk(s)?s.split('-').reverse().join('/'):'';
+const prim=n=>String(n||'').split(' ')[0];
+const igual=(a,b)=>JSON.stringify([...a].sort())===JSON.stringify([...b].sort());
+
+// ───────── Los cuatro equipos (todo inventado) ─────────
+const DEST=['Todo el colegio','Nivel inicial','Primaria','Secundaria varones','Secundaria mujeres','Sala de 5 Azul','4.° grado A','2.° año varones','2.° año mujeres'];
+const EQUIPOS={
+ inicial:{k:'inicial',nombre:'Nivel inicial',nivel:'Nivel inicial',curso:'Sala de 5 Azul',sig:'1.° grado A',c1:'#F28C28',c2:'#FFF4E7',c3:'#AB5313',
+  alumnos:['Noa Berman','Iair Katz','Mía Rosen','Gael Fridman','Lia Sasson','Teo Mizrahi','Abril Dayan','Ben Salem'],
+  tema:'una visita a la granja',ausentes:[1,4],tarde:[6],
+  notas:{0:['Logrado','En proceso'],2:['Logrado','Logrado'],3:['En proceso','Logrado'],5:['Logrado','En proceso']},cols:['Juego y exploración','Lenguaje'],opc:['Logrado','En proceso','Recién empieza']},
+ primaria:{k:'primaria',nombre:'Primaria',nivel:'Primaria',curso:'4.° grado A',sig:'5.° grado A',c1:'#8DB92A',c2:'#F1F7E4',c3:'#506E18',
+  alumnos:['Dana Levy','Uri Gold','Emma Barg','Nico Stern','Yael Weiss','Lola Adler','Santi Roth','Maia Klein'],
+  tema:'una visita al museo',ausentes:[0,5],tarde:[3],
+  notas:{0:[8,9],2:[10,9],3:[6,7],6:[7,8]},cols:['Matemática','Prácticas del lenguaje']},
+ secv:{k:'secv',nombre:'Secundaria varones',nivel:'Secundaria varones',curso:'2.° año varones',sig:'3.° año varones',c1:'#4A2D7A',c2:'#EFE9F7',c3:'#2E1B4E',
+  alumnos:['Ariel Perel','Joel Haim','Dani Bitton','Ezequiel Sabag','Matías Orlik','Gabriel Zilber','Alan Rubin','Tomás Zeitune'],
+  tema:'una charla con ex alumnos',ausentes:[2,7],tarde:[1],
+  notas:{0:[7,5],2:[9,8],4:[6,6],5:[8,10]},cols:['Matemática','Historia']},
+ secm:{k:'secm',nombre:'Secundaria mujeres',nivel:'Secundaria mujeres',curso:'2.° año mujeres',sig:'3.° año mujeres',c1:'#3A3A8C',c2:'#F0EDF9',c3:'#25255D',
+  alumnos:['Rebeca Nahmias','Sara Lerner','Ariela Fux','Camila Benasayag','Julieta Wainer','Tamar Lowy','Daniela Esquenazi','Brenda Kaplan'],
+  tema:'una muestra de ciencias',ausentes:[3,6],tarde:[0],
+  notas:{0:[9,10],1:[8,7],4:[5,6],7:[10,9]},cols:['Biología','Literatura']}
+};
+const ORDEN=['inicial','primaria','secv','secm'];
+// mensajes de familias y datos del pase, armados con los alumnos de cada equipo
+for(const k of ORDEN){const e=EQUIPOS[k];const a=e.alumnos;
+ e.mensajes=[
+  {id:'m1',de:'Familia de '+a[3],asunto:'Retiro anticipado',texto:'Hola, el jueves '+prim(a[3])+' tiene turno con el pediatra a las 11. ¿Podemos retirarlo/a antes? Gracias.',esperado:'responder'},
+  {id:'m2',de:'Familia de '+a[5],asunto:'Cómo está en el colegio',texto:'Estamos preocupados: '+prim(a[5])+' llora casi todas las mañanas, dice que no quiere ir al colegio y duerme mal. ¿Pueden ayudarnos?',esperado:'derivar'}];
+ e.just=[{id:'j1',alumno:a[0],fecha:'2027-03-08',motivo:'Enfermedad',detalle:'Tuvo fiebre y el pediatra le indicó reposo.',cert:true,ok:true},{id:'j2',alumno:a[2],fecha:'2027-03-09',motivo:'Viaje familiar',detalle:'Viajamos a ver a los abuelos y volvimos un día después.',cert:false,ok:false},{id:'j3',alumno:a[5],fecha:'2027-03-10',motivo:'Turno médico',detalle:'Control de rutina. Adjuntamos el comprobante.',cert:true,ok:true}];
+ e.perfilIdx=2;
+ e.pase={pasa:'Pasan a '+e.sig+' casi todos. ',queda:7,nosigue:1,pend:4}; // índices: 7 queda, 1 no sigue (mudanza), 4 pendiente de aprobación
+}
+const AUSENTE_TXT=e=>`Hoy faltaron ${e.alumnos[e.ausentes[0]]} y ${e.alumnos[e.ausentes[1]]}, y ${e.alumnos[e.tarde[0]]} llegó tarde.`;
+const NOTAS_TXT=e=>Object.entries(e.notas).map(([i,v])=>`${e.alumnos[i]}: ${v.join(' y ')}`).join(' · ');
+
+// ───────── Misiones ─────────
+const MISIONES=[
+ {id:'cal',n:'Calendario',
+  cons:e=>`Cargá en la agenda de la app de familias cuatro cosas de 2027: un feriado y una fecha judía, que van para todo el colegio; el inicio de clases de ${e.nivel}, que va solo para tu nivel; y una actividad de ${e.tema}, que va solo para ${e.curso}.`,
+  pista:e=>'Menú Comunicaciones › pestaña Agenda › «+ Nuevo evento». Fijate bien a quién le llega cada fecha.',
+  ver:(T,e)=>{const need=[['Feriado','Todo el colegio'],['Fecha judía','Todo el colegio'],['Inicio de clases',e.nivel],['Actividad',e.curso]];
+   for(const [t,d] of need){const ev=T.eventos.find(x=>x.tipo===t);if(!ev)return[false,`Todavía falta cargar: ${t.toLowerCase()}.`];
+    if(!fechaOk(ev.fecha)||!ev.fecha.startsWith('2027'))return[false,`La fecha de «${t.toLowerCase()}» tiene que ser de 2027.`];
+    if(ev.dest!==d)return[false,`Revisá a quién le llega «${t.toLowerCase()}».`];}
+   return[true,'Calendario completo y bien dirigido.'];}},
+ {id:'com',n:'Comunicado y autorización',
+  cons:e=>`Para ${e.tema}: publicá un comunicado que le llegue solo a ${e.curso} y que pida confirmar la lectura. Además, pedí la autorización de las familias, con fecha límite.`,
+  pista:e=>'Menú Comunicaciones › Comunicados para familias, y después Secretarías › Autorizaciones.',
+  ver:(T,e)=>{const c=T.comunicados[0];if(!c)return[false,'Todavía no publicaste el comunicado.'];
+   if(!igual(c.dest,[e.curso]))return[false,'Revisá a quién le llega el comunicado: tiene que ser solo para tu curso.'];
+   if(!c.confirma)return[false,'El comunicado tiene que pedir confirmación de lectura.'];
+   if(c.titulo.length<5||c.texto.length<20)return[false,'Poné un título y un texto con un poco más de detalle.'];
+   const a=T.autorizaciones[0];if(!a)return[false,'Falta pedir la autorización a las familias.'];
+   if(a.dest!==e.curso)return[false,'La autorización tiene que ir solo a tu curso.'];if(!fechaOk(a.limite))return[false,'Falta la fecha límite de la autorización.'];
+   return[true,'Comunicado y autorización publicados, solo para tu curso.'];}},
+ {id:'msg',n:'Mensajes de familias',
+  cons:e=>`Entraron dos mensajes de familias. Respondé el pedido de retiro y marcalo como resuelto. El otro mensaje no se contesta solo: pensá a quién corresponde.`,
+  pista:e=>'Menú Secretarías › Mensajes. Fijate qué tipo de consulta es cada una antes de responder.',
+  ver:(T,e)=>{const m1=T.mensajes.find(x=>x.id==='m1'),m2=T.mensajes.find(x=>x.id==='m2');
+   if(!m1.resp||m1.resp.length<10||!m1.resuelto)return[false,'Falta responder el pedido de retiro y marcarlo como resuelto.'];
+   if(m1.derivado)return[false,'El pedido de retiro lo resolvés vos, no hace falta derivarlo.'];
+   if(m2.derivado!=='EOE')return[false,'El segundo mensaje todavía no está con quien corresponde.'];
+   return[true,'Mensajes bien atendidos.'];}},
+ {id:'asi',n:'Asistencia',
+  cons:e=>`Tomá la asistencia de hoy de ${e.curso}. ${AUSENTE_TXT(e)}`,
+  pista:e=>'Menú Académico › Asistencia. Los que no marcás quedan presentes. No te olvides de guardar.',
+  ver:(T,e)=>{if(!T.asis.guardada)return[false,'Todavía no guardaste la asistencia.'];
+   for(let i=0;i<e.alumnos.length;i++){const esp=e.ausentes.includes(i)?'A':e.tarde.includes(i)?'T':'P';if((T.asis.marcas[i]||'P')!==esp)return[false,'Hay una marca que no coincide con lo que pasó hoy. Revisala.'];}
+   return[true,'Asistencia guardada.'];}},
+ {id:'not',n:'Notas',
+  cons:e=>`Cargá ${e.opc?'el informe de sala':'las notas del trimestre'} de ${e.curso}: ${NOTAS_TXT(e)}. (Columnas: ${e.cols.join(' y ')}.)`,
+  pista:e=>'Menú Académico › Notas. Cada fila es un alumno, cada columna una materia.',
+  ver:(T,e)=>{for(const [i,v] of Object.entries(e.notas)){const g=T.notas[i]||[];if(String(g[0]||'')!==String(v[0])||String(g[1]||'')!==String(v[1]))return[false,`Revisá lo cargado para ${e.alumnos[i]}.`];}
+   return[true,'Notas cargadas.'];}},
+ {id:'bol',n:'Boletín',
+  cons:e=>`Con las notas ya cargadas, publicá el boletín solo para ${e.curso}. Después abrí el boletín de ${e.alumnos[0]} y descargalo como lo haría una familia.`,
+  pista:e=>'Menú Académico › Publicar boletines. Publicás por curso, y recién después se puede descargar.',
+  ver:(T,e)=>{if(!T.boletinPub.length)return[false,'Todavía no publicaste ningún boletín.'];
+   if(!igual(T.boletinPub,[e.curso]))return[false,'Revisá qué cursos publicaste: tiene que ser solo el tuyo.'];
+   if(!T.boletinDesc)return[false,'Falta abrir y descargar el boletín de '+e.alumnos[0]+'.'];
+   return[true,'Boletín publicado y descargado.'];}},
+ {id:'sal',n:'Ficha de salud',
+  cons:e=>`Buscá el perfil de ${e.alumnos[e.perfilIdx]} y mirá su ficha de salud. Después pedí la declaración jurada de salud solo a las familias de ${e.curso}.`,
+  pista:e=>'Menú Alumnos › Buscar / Perfil, y después Alumnos › Declaración jurada de salud.',
+  ver:(T,e)=>{if(!T.perfilVisto)return[false,'Todavía no abriste el perfil de '+e.alumnos[e.perfilIdx]+'.'];
+   if(!T.ddjj.length)return[false,'Todavía no pediste la declaración jurada.'];
+   if(!igual(T.ddjj,[e.curso]))return[false,'La declaración jurada tiene que pedirse solo a tu curso.'];
+   return[true,'Perfil visto y declaración jurada pedida.'];}},
+ {id:'act',n:'Actividad con inscripción',
+  cons:e=>`Armá una actividad con inscripción para ${e.curso}: un taller de cocina, con 12 lugares y fecha límite de inscripción.`,
+  pista:e=>'Menú Comunicaciones › Actividades e inscripciones.',
+  ver:(T,e)=>{const x=T.esp.actividades;
+   {if(!x||!x.length)return[false,'Todavía no creaste la actividad.'];const a=x[0];if(+a.cupo!==12)return[false,'El cupo tiene que ser de 12 lugares.'];if(a.dest!==e.curso)return[false,'La actividad es solo para tu curso.'];if(!fechaOk(a.limite))return[false,'Falta la fecha límite de inscripción.'];return[true,'Actividad lista para inscribirse.'];}}},
+ {id:'reu',n:'Reunión de informes',
+  cons:e=>`Armá la reunión de entrega de informes: 6 turnos de 10 minutos para el mismo día, empezando a las 18:30 h.`,
+  pista:e=>'Menú Comunicaciones › Actividades e inscripciones › pestaña Turnos con horario.',
+  ver:(T,e)=>{const x=T.esp.reuniones;
+   {if(!x||!x.turnos||!x.turnos.length)return[false,'Todavía no generaste los turnos.'];if(x.turnos.length!==6)return[false,'Tienen que ser 6 turnos.'];if(x.turnos[0]!=='18:30')return[false,'El primer turno es a las 18:30 h.'];if(!fechaOk(x.fecha))return[false,'Falta la fecha de la reunión.'];if(+x.dur!==10)return[false,'Cada turno dura 10 minutos.'];return[true,'Turnos de informes generados.'];}}},
+ {id:'con',n:'Informe de convivencia',
+  cons:e=>`Registrá un informe de convivencia de ${e.alumnos[3]} (tipo apercibimiento, con descripción) y notificá a la familia.`,
+  pista:e=>'Menú Secretarías › Informes y sanciones.',
+  ver:(T,e)=>{const x=T.esp.convivencia;
+   {if(!x||!x.length)return[false,'Todavía no cargaste ningún informe.'];const r=x[0];if(r.alumno!==e.alumnos[3])return[false,'El informe es de '+e.alumnos[3]+'.'];if(r.tipo!=='Apercibimiento')return[false,'Revisá el tipo de informe.'];if(r.desc.length<20)return[false,'La descripción tiene que contar qué pasó, con algo más de detalle.'];if(!r.notificada)return[false,'Falta notificar a la familia.'];return[true,'Informe cargado y familia notificada.'];}}},
+ {id:'doc',n:'Alta de docente',
+  cons:e=>`Llegó una docente nueva: ${DOCS[e.k].n} (${DOCS[e.k].m}). Creale la invitación: que tome asistencia en ${e.curso} y cargue notas de ${DOCS[e.k].mat} solo en ${e.curso}.`,
+  pista:e=>'Menú El colegio › Docentes (altas y traslados). Primero el nombre y el mail, después el curso y la materia.',
+  ver:(T,e)=>{const x=(T.esp.docentes||[])[0];const D=DOCS[e.k];
+   if(!x)return[false,'Todavía no creaste la invitación.'];if(x.nombre!==D.n)return[false,'Revisá el nombre de la docente.'];if(x.mail!==D.m)return[false,'Revisá el mail: tiene que ser '+D.m+'.'];
+   if(x.cursos.length!==1||x.cursos[0]!==e.curso)return[false,'Tiene que tomar asistencia solo en '+e.curso+'.'];
+   if(!x.mats.length||x.mats[0].mat!==D.mat)return[false,'Falta la materia '+D.mat+'.'];if(x.mats[0].curso!==e.curso)return[false,'Las notas son solo de '+e.curso+', no de todos los cursos.'];
+   return[true,'Invitación creada. Ahora le mandan el mensaje por WhatsApp o mail.'];}}
+ ,{id:'bach',n:'Mensaje a una familia',
+  cons:e=>`La familia Bacher tiene un hijo o hija en cada nivel. Escribile un mensaje a la familia Bacher por ${BACH[e.k]} (${e.curso}): avisales que mañana hay reunión de familias a las 18:30 h y que los esperamos.`,
+  pista:e=>'Menú Secretarías › Mensajes (chat con familias) › Nueva conversación. Elegí bien por cuál de los cuatro hijos de la familia Bacher escribís.',
+  ver:(T,e)=>{const l=(T.salientes||[]);if(!l.length)return[false,'Todavía no enviaste ningún mensaje.'];const m=l.find(x=>x.para==='bach');if(!m)return[false,'El mensaje tiene que ir a la familia Bacher.'];
+   if(!l.some(x=>x.para==='bach'&&x.hijo===BACH[e.k]))return[false,'La familia Bacher tiene cuatro hijos, uno por nivel. El mensaje es por '+BACH[e.k]+', el de '+e.curso+'.'];
+   const ok=l.find(x=>x.para==='bach'&&x.hijo===BACH[e.k]);if((ok.texto||'').trim().length<20)return[false,'El mensaje es muy corto: contales con claridad de qué se trata.'];
+   return[true,'Mensaje enviado. La familia lo ve en su app, en el chat de su hijo/a.'];}}
+];
+const NIVK={inicial:'Inicial',primaria:'Primario',secv:'Secundario',secm:'Secundario'};
+const UMBRAL={Inicial:75,Primario:80,Secundario:85};
+const _N=[
+ {id:'cale',n:'Calendario escolar',
+  cons:e=>`Mirá el calendario escolar del nivel ${NIVK[e.k]}: ¿cuántos días sin clases y cuántos medios días tiene este año? Anotalos. Lo carga la dirección, pero ustedes tienen que saber dónde mirarlo.`,
+  pista:e=>'Menú Académico › Calendario y horarios › pestaña Calendario escolar.',
+  ver:(T,e)=>[true,'Listo.']},
+ {id:'reg',n:'Reglas de asistencia',
+  cons:e=>`Cargá las reglas del porcentaje del nivel ${NIVK[e.k]}: mínimo de ${UMBRAL[NIVK[e.k]]} % de asistencia, las ausencias justificadas no cuentan como falta, la llegada tarde equivale a 0,25 de falta y el retiro anticipado a 0,5.`,
+  pista:e=>'Menú Académico › Calendario y horarios › pestaña Reglas del porcentaje. Acordate de guardar.',
+  ver:(T,e)=>{const r=(T.reglas||{})[NIVK[e.k]];if(!r)return[false,'Todavía no guardaste las reglas de tu nivel.'];if(+r.umbral!==UMBRAL[NIVK[e.k]])return[false,'El porcentaje mínimo de '+NIVK[e.k]+' es '+UMBRAL[NIVK[e.k]]+' %.'];
+   if(r.justCuentan)return[false,'Las ausencias justificadas no cuentan como falta.'];if(+r.tarde!==0.25)return[false,'La llegada tarde equivale a 0,25.'];if(+r.retiro!==0.5)return[false,'El retiro anticipado equivale a 0,5.'];return[true,'Reglas guardadas.'];}},
+ {id:'jus',n:'Justificaciones',
+  cons:e=>`Entraron tres pedidos de justificación. Aceptá los que traen certificado o comprobante y rechazá el que no justifica la falta.`,
+  pista:e=>'Menú Académico › Justificaciones. Mirá el motivo y si adjuntaron certificado.',
+  ver:(T,e)=>{const J=T.just||{};for(const j of e.just){if(!J[j.id])return[false,'Todavía hay pedidos sin resolver.'];}for(const j of e.just){if((J[j.id]==='aceptada')!==j.ok)return[false,'Revisá el pedido de '+j.alumno+': '+(j.ok?'trae certificado y corresponde aceptarlo.':'no justifica la falta.')];}return[true,'Pedidos resueltos. Las familias reciben la respuesta.'];}}
+];
+MISIONES.splice(MISIONES.findIndex(m=>m.id==='asi')+1,0,..._N);
+const BACH={inicial:'Tomás',primaria:'Julia',secv:'Gabriel',secm:'Lucía'};
+const DOCS={inicial:{n:'Daniela Perel',m:'daniela.perel@ejemplo.com',mat:'Lenguaje'},primaria:{n:'Yoel Gutman',m:'yoel.gutman@ejemplo.com',mat:'Matemática'},secv:{n:'Rina Kogan',m:'rina.kogan@ejemplo.com',mat:'Historia'},secm:{n:'Tali Wolf',m:'tali.wolf@ejemplo.com',mat:'Biología'}};
+const PASOS={
+ cal:['Menú Comunicaciones › pestaña Agenda.','Tocá «+ Nuevo evento».','Completá el título, la fecha y para quién va (todo el colegio, un nivel o un curso) y guardá.','Repetí con cada fecha de la consigna.'],
+ com:['Menú Comunicaciones › Comunicados para familias: armá el comunicado, elegí para quién va y publicalo.','Después, menú Secretarías › Autorizaciones › «+ Nuevo pedido»: título, texto, para quién, y tocá «Publicar».'],
+ msg:['Menú Secretarías › Mensajes (chat con familias).','Abrí cada conversación y leé la consulta.','Si es para responder: escribí la respuesta y enviala; después marcá la conversación como resuelta.','Si es de otra área: derivala al chat que corresponde.'],
+ asi:['Menú Académico › Asistencia.','Marcá a cada alumno: presente, ausente o llegó tarde.','Tocá «Guardar asistencia».'],
+ cale:['Menú Académico › Calendario y horarios › pestaña Calendario escolar.','Elegí tu nivel y mirá los días marcados.'],
+ reg:['Menú Académico › Calendario y horarios › pestaña Reglas del porcentaje.','Completá el porcentaje mínimo, si las justificadas cuentan como falta, la llegada tarde y el retiro.','Guardá las reglas de tu nivel.'],
+ jus:['Menú Académico › Justificaciones.','Leé el motivo de cada pedido y mirá si trae certificado.','Tocá «Aceptar» o «Rechazar» en cada uno.'],
+ not:['Menú Académico › Notas.','Cargá la nota de cada alumno que pide la consigna.','Tocá «Guardar».'],
+ bol:['Menú Académico › Publicar boletines.','Elegí el curso y el bimestre y tocá «publicar todos».'],
+ sal:['Menú Alumnos › Fichas de salud: abrí la ficha de un alumno.','Después, menú Alumnos › Declaración jurada de salud: pedila al curso.'],
+ act:['Menú Comunicaciones › Actividades e inscripciones.','Tocá «+ Nueva actividad».','Completá el nombre, la fecha, el cupo, hasta cuándo se inscriben y para quién, y guardá.'],
+ reu:['Menú Comunicaciones › Actividades e inscripciones › Turnos con horario (reunión de informes).','Elegí la fecha, la hora del primer turno, cuánto dura cada uno y cuántos son.','Generá los turnos.'],
+ con:['Menú Secretarías › Informes y sanciones.','Tocá «+ Cargar informe o sanción».','Elegí el alumno y el tipo de informe, y contá qué pasó; avisá a la familia y guardá.'],
+ doc:['Menú Secretarías › Docentes (altas y traslados).','Escribí el nombre y el mail de la docente.','Elegí el curso donde toma asistencia y la materia donde carga notas, con su curso.','Creá la invitación.'],
+ pas:['Menú El colegio › Promoción manual (armar el pase).','Elegí para cada alumno qué pasa, y el motivo si no sigue.','Tocá «Confirmar el pase».'],
+ bach:['Menú Secretarías › Mensajes (chat con familias).','Tocá «✉ Nueva conversación».','Elegí a la familia Bacher y a su hijo/a de tu nivel, escribí el mensaje y enviá.']
+};
+const MIS_BY_ID=Object.fromEntries(MISIONES.map(m=>[m.id,m]));
+
+// ───────── Módulos y roles para la hoja de accesos ─────────
+const ROLES=['Dirección','Coordinación','Secretaría','Administración','Preceptor/a','Docente'];
+const MODS=['Lista de alumnos y perfiles','Fichas de salud y declaración jurada','Asistencia','Notas','Publicar boletines','Comunicados para familias','Calendario institucional','Mensajes (chat con familias)','Autorizaciones','Informes y sanciones','EOE (reservado)','Actividades e inscripciones','Calendario y horarios (calendario escolar y reglas)','Justificaciones','Pase de ciclo y promoción','Docentes: altas, cursos y materias','Usuarios y permisos','Auditoría'];
+
+// ───────── Datos del colegio (alumnos, fichas) ─────────
+const TODOS=[];ORDEN.forEach(k=>EQUIPOS[k].alumnos.forEach((n,i)=>TODOS.push({k,i,nombre:n,curso:EQUIPOS[k].curso,dni:String(48000000+TODOS.length*37911%900000),vac:i%3===0?'Al día':i%3===1?'Vence en 03/2027':'Falta actualizar',ddjj:i%3===0})));
+const seed=k=>({k,eventos:[],comunicados:[],autorizaciones:[],mensajes:EQUIPOS[k].mensajes.map(m=>({id:m.id,resp:'',derivado:'',resuelto:false})),asis:{marcas:{},guardada:false},notas:{},boletinPub:[],boletinDesc:false,ddjj:[],perfilVisto:false,esp:{},salientes:[],calEsc:[],reglas:{},just:{},hints:{},fails:{},done:{},stars:{},acc:{},acc_ok:false});
+
+// ───────── Sincronización (nube si hay conexión con Firebase; si no, solo entre pestañas de este navegador) ─────────
+const FB_CFG={apiKey:"AIzaSyCzDZo0VksMHZUz2ztJoE3JDRMfspcKh9o",authDomain:"capac-74369.firebaseapp.com",projectId:"capac-74369",storageBucket:"capac-74369.firebasestorage.app",messagingSenderId:"344153939602",appId:"1:344153939602:web:5b62af05f7df172c7a904b"};
+window.__CAPA_EXPORT=()=>({EQUIPOS,MISIONES,PASOS,ORDEN,seed,Store,MODS,ROLES,NIVK,BACH});
+const Store=(()=>{
+ let mode='local',db=null,bc=null;const docs={},subs=[];let motivo='';
+ const snap=()=>{const eq={};ORDEN.forEach(k=>{const d=docs[k];let o=null;if(d){try{o=JSON.parse(d.d||'{}');}catch(e){o=null;}if(o)o._ses=d.sesion;}eq[k]=o;});return{control:docs.control||{fase:1,sesion:'s0'},equipos:eq,modo:mode,motivo};};
+ const emit=()=>{const s=snap();subs.forEach(f=>{try{f(s);}catch(e){console.error(e);}});};
+ return{
+  async init(){
+   if(typeof firebase!=='undefined'){
+    try{firebase.initializeApp(FB_CFG);db=firebase.firestore();
+     await Promise.race([db.collection('capacitacion_juego').doc('control').get(),new Promise((_,r)=>setTimeout(()=>r(new Error('Sin respuesta')),3500))]);
+     mode='nube';let ok1;const primero=new Promise(r=>ok1=r);
+     db.collection('capacitacion_juego').onSnapshot(s=>{s.docChanges().forEach(c=>{docs[c.doc.id]=c.doc.data();});emit();ok1();},e=>{motivo=e.message;ok1();});
+     await Promise.race([primero,new Promise(r=>setTimeout(r,3000))]);
+     emit();return;
+    }catch(e){motivo=e&&e.message||'';}
+   }
+   mode='local';
+   try{bc=new BroadcastChannel('capa-caro-2027');bc.onmessage=m=>{const d=m.data||{};
+     if(d.k==='put'){docs[d.id]=d.val;emit();}
+     else if(d.k==='hello'){bc.postMessage({k:'all',docs});}
+     else if(d.k==='all'){let ch=false;for(const id in d.docs){if(!docs[id]||(d.docs[id].t||0)>(docs[id].t||0)){docs[id]=d.docs[id];ch=true;}}if(ch)emit();}};
+    bc.postMessage({k:'hello'});}catch(e){}
+   await new Promise(r=>setTimeout(r,450));
+   emit();
+  },
+  get modo(){return mode;},
+  sub(f){subs.push(f);f(snap());},
+  put(id,val){val.t=Date.now();docs[id]=val;if(mode==='nube'){db.collection('capacitacion_juego').doc(id).set(val).catch(e=>{motivo=e.message;});}else if(bc){bc.postMessage({k:'put',id,val});}emit();},
+  putEquipo(k,T,ses){this.put(k,{sesion:ses,d:JSON.stringify(T)});},
+  putControl(c){this.put('control',c);}
+ };})();
+
+window.CAPA=window.__CAPA_EXPORT();})(window.__RF);</script>
+<script>(function(){
 const S=window.__S;let n=0;
 const AL=(ape,nom,nivel,sec,sexo,extra)=>{const id='al'+(++n);const dni=String(46000000+n*98317%900000);
  S['alumnos/'+id]=Object.assign({nombre:ape+' '+nom,nivel,seccion:sec,sexo,estado:'activo',dni,dniLimpio:dni,fechaNacimiento:'2015-05-1'+(n%9),familiaId:'',documentacion:{},incidencias:[],
@@ -20092,8 +20316,109 @@ S['configuracion/calendarioInstitucional']={url:'https://iosefcaro.org/calendari
 [['j1','al10','Cohen Uri','2026-12-14','Enfermedad','Tuvo fiebre y el pediatra le indicó reposo por dos días.','https://iosefcaro.org/certificado-ejemplo'],['j2','al12','Abadi Shira','2026-12-15','Viaje familiar','Viajamos a ver a los abuelos y volvimos un día después.',''],['j3','al15','Harari Mika','2026-12-16','Turno médico','Control de rutina con el pediatra.','https://iosefcaro.org/comprobante-ejemplo']].forEach(x=>{
  S['app_justificaciones/'+x[0]]={estado:'pendiente',alumnoId:x[1],alumnoNombre:x[2],fecha:x[3],motivo:x[4],detalle:x[5],urlCertificado:x[6],familiaEmail:'familia'+x[0]+'@ejemplo.com',familiaNombre:'Familia de '+x[2].split(' ')[0],fechaEnvio:'2026-12-16T09:00:00Z'};});
 S['usuarios/adm0']={role:'admin',nombre:'Administración',email:'admin@iosefcaro.org',modulos:{},niveles:{inicial:true,primario:true,secundario:true}};
-window.__demo.iniciarSesion({uid:'demo',email:'secretaria@iosefcaro.org',emailVerified:true,displayName:'Secretaría (demo)',getIdToken:async()=>'x'});
+if(window.__DOC){S['usuarios/demo']={role:'usuario',grupo:'docente',nombre:'Docente (demo)',email:'docente@iosefcaro.org',estado:'activo',modulos:{asistencia:true,notas:true,enviar_materiales:true,pedir_contenido:true},niveles:{primario:true},
+  asignacionesAsistencia:[{nivel:'primario',seccion:'4.° grado A'}],asignacionesNotas:[{materiaId:'m0',seccion:'4.° grado A'},{materiaId:'m1',seccion:'4.° grado A'}],materiasPermitidas:['m0','m1'],cursosPermitidos:['4.° grado A'],ultimaConexion:new Date().toISOString()};}
+window.__INICIAR=()=>window.__demo.iniciarSesion({uid:'demo',email:window.__DOC?'docente@iosefcaro.org':'secretaria@iosefcaro.org',emailVerified:true,displayName:window.__DOC?'Docente (demo)':'Secretaría (demo)',getIdToken:async()=>'x'});
 })();
+</script>
+<script>
+(function(){const S=window.__S;const C=window.CAPA;const TSn=window.__demo.TS;const BZ={inicial:'inicial',primaria:'primario',secv:'secundario_m',secm:'secundario_f'};
+ const alu=Object.keys(S).filter(p=>/^alumnos\/[^\/]+$/.test(p)).sort((x,y)=>+x.slice(9)-+y.slice(9));
+ Object.keys(S).filter(p=>p.startsWith('app_justificaciones/')).forEach(p=>delete S[p]);
+ C.ORDEN.forEach(k=>{const e=C.EQUIPOS[k];
+  const ps=alu.filter(p=>S[p].seccion===e.curso&&(S[p].nombre||'').indexOf('Bacher')!==0).slice(0,8);
+  ps.forEach((p,i)=>{const n=e.alumnos[i].split(' ');S[p].nombre=n.slice(1).join(' ')+' '+n[0];});
+  const nom=i=>S[ps[i]].nombre;
+  (e.just||[]).forEach(j=>{const i=e.alumnos.indexOf(j.alumno);const id='j_'+k+'_'+j.id;
+   S['app_justificaciones/'+id]={estado:'pendiente',alumnoId:ps[i].split('/')[1],alumnoNombre:nom(i),fecha:j.fecha,motivo:j.motivo,detalle:j.detalle,urlCertificado:j.cert?'#':'',familiaEmail:'familia'+id+'@ejemplo.com',familiaNombre:'Familia de '+nom(i).split(' ')[1],fechaEnvio:'2026-12-16T09:00:00Z'};});
+  (e.mensajes||[]).forEach((m,i)=>{const id='cv_'+k+i;const idx=e.alumnos.findIndex(x=>m.de.indexOf(x)>=0);const al=S[ps[idx>=0?idx:0]];
+   S['app_conversaciones/'+id]={emailOtro:'familia'+k+i+'@ejemplo.com',nombreOtro:m.de,asunto:m.asunto,nivel:BZ[k],buzon:BZ[k],buzonNombre:'',alumnoNombre:al.nombre,curso:e.curso,ultimoMensaje:m.texto,ultimoTimestamp:new TSn(Date.now()-3600000*(i+2)),ultimoRemitente:'familia',noLeidoPersonal:true,noLeidoFamilia:false,finalizado:false,noLeidos:{},origen:'familia'};
+   S['app_conversaciones/'+id+'/mensajes/m1']={texto:m.texto,autorRol:'familia',autorNombre:m.de,timestamp:new TSn(Date.now()-3600000*(i+2))};});});
+})();
+// Panel de misiones sobre la demo real de Legajos
+(function(){
+const {EQUIPOS,MISIONES,PASOS,ORDEN,seed,Store,MODS,ROLES}=window.CAPA;
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let TEAM=null,T=null,SES=null,MISN=0,FASE=1,ABIERTO=true,MSG={},PIST={},SNAP=null;
+const S=window.__demo.S;
+const BASE=JSON.stringify(S);const base=JSON.parse(BASE);
+// colecciones que cambian al resolver cada misión (se compara contra el estado inicial)
+const COLS={cal:['eventos'],com:['comunicados','app_pedidos_firma'],msg:['app_conversaciones'],asi:['asistencias'],cale:['calendarioEscolar'],reg:['reglasAsistencia'],jus:['app_justificaciones'],not:['notas','itemsEvaluacion'],bol:['publicaciones','configuracion/publicacion','app_alumnos','boletines'],sal:['app_ddjj','configuracion/ddjj','app_fichas'],act:['actividadesComunidad'],reu:['reuniones','turnos'],con:['sancionesAlumnos'],doc:['invitaciones'],pas:['pase_borrador','pases_ciclo','pase_programado','promociones'],bach:['app_conversaciones']};
+const cambios=pref=>Object.keys(S).filter(p=>(p===pref||p.startsWith(pref+'/'))&&JSON.stringify(S[p])!==JSON.stringify(base[p])).concat(Object.keys(base).filter(p=>(p===pref||p.startsWith(pref+'/'))&&S[p]===undefined));
+const huboCambio=id=>(COLS[id]||[]).some(c=>cambios(c).length>0);
+// lo que ve la familia en la pantalla grande cuando un nivel termina una misión
+const efecto=(id,T,e)=>{const dc='Todo el colegio';
+ if(id==='cal')T.eventos=[{id:'e1',titulo:'Feriado',fecha:'2027-05-25',tipo:'Feriado',dest:dc},{id:'e2',titulo:'Fecha judía',fecha:'2027-10-04',tipo:'Fecha judía',dest:dc},{id:'e3',titulo:'Inicio de clases',fecha:'2027-03-01',tipo:'Inicio de clases',dest:e.nivel},{id:'e4',titulo:'Actividad: '+e.tema,fecha:'2027-04-14',tipo:'Actividad',dest:e.curso}];
+ if(id==='com'){T.comunicados=[{titulo:'Bienvenidos al ciclo 2027',texto:'Les damos la bienvenida a un nuevo año.',dest:[e.curso]}];T.autorizaciones=[{titulo:'Salida educativa',texto:'Autorizo a mi hijo/a a participar.',dest:e.curso}];}
+ if(id==='cale')T.calEsc=[{fecha:'2027-05-20',tipo:'sin',motivo:'Sin clases',nivel:require_nivk(e)},{fecha:'2027-05-25',tipo:'medio',motivo:'Medio día',nivel:require_nivk(e)}];
+ if(id==='act')(T.esp.actividades=T.esp.actividades||[]).push({titulo:'Taller de cocina',fecha:'2027-04-20',cupo:'12',limite:'2027-04-10',dest:e.curso});
+ if(id==='bol')T.boletinPub=[e.curso];
+ if(id==='sal')T.ddjj=[e.curso];
+ if(id==='bach'){T.salientes=(T.salientes||[]).concat([{para:'bach',hijo:window.CAPA.BACH[TEAM],texto:'Mensaje enviado desde Legajos.'}]);}
+};
+const require_nivk=e=>window.CAPA.NIVK[e.k];
+const save=()=>Store.putEquipo(TEAM,T,SES);
+const elegir=k=>{TEAM=k;localStorage.setItem('capaNivel',k);};
+function css(){if(document.getElementById('capa-css'))return;const st=document.createElement('style');st.id='capa-css';st.textContent=`
+#capa{position:fixed;right:14px;bottom:14px;z-index:99998;width:370px;max-width:calc(100vw - 28px);max-height:78vh;display:flex;flex-direction:column;background:#fff;border-radius:16px;box-shadow:0 10px 36px rgba(19,19,79,.32);font:15px/1.4 Assistant,system-ui,sans-serif;color:#13134F;overflow:hidden;border:2px solid var(--c1,#13134F)}
+#capa .h{background:var(--c1,#13134F);color:#fff;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-weight:700}
+#capa .h small{font-weight:400;opacity:.9}
+#capa .b{padding:12px 14px;overflow:auto}
+#capa h4{margin:0 0 4px;font:700 18px 'Frank Ruhl Libre',serif}
+#capa ol{margin:6px 0 10px;padding-left:20px}#capa li{margin:2px 0}
+#capa button{font:inherit;font-weight:700;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;background:#13134F;color:#F2EADC}
+#capa button.s{background:#E3E3F0;color:#13134F}
+#capa .m{margin-top:8px;padding:8px 10px;border-radius:10px;background:#F2EADC}#capa .m.ok{background:#E8F3D1}
+#capa .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+#capa .est{color:#c88a00;letter-spacing:2px}
+#capa table{border-collapse:collapse;font-size:12px;width:100%}#capa td,#capa th{border:1px solid #E3E3F0;padding:3px 4px;text-align:center}#capa td:first-child,#capa th:first-child{text-align:left}
+#capa td.on{background:#13134F;color:#fff;cursor:pointer}#capa td.of{cursor:pointer}
+#capa-pick{position:fixed;inset:0;z-index:100000;background:#F2EADC;display:flex;align-items:center;justify-content:center;font-family:Assistant,system-ui,sans-serif;color:#13134F}
+#capa-pick .c{max-width:620px;padding:24px;text-align:center}#capa-pick h1{font:700 34px 'Frank Ruhl Libre',serif;margin:0 0 6px}
+#capa-pick .g{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+#capa-pick button{border:0;border-radius:14px;padding:22px 10px;font:700 20px Assistant,sans-serif;cursor:pointer;color:var(--c3);background:var(--c2);border:3px solid var(--c1)}
+`;document.head.appendChild(st);}
+function pintar(){
+ css();let box=document.getElementById('capa');if(!box){box=document.createElement('div');box.id='capa';document.body.appendChild(box);
+  box.addEventListener('click',ev=>{const b=ev.target.closest("[data-g]");if(!b)return;ev.preventDefault();G[b.dataset.g](b.dataset);});}
+ const e=EQUIPOS[TEAM];box.style.setProperty('--c1',e.c1);box.style.width=FASE>=2?'min(760px,calc(100vw - 28px))':'';
+ const lanz=MISIONES.slice(0,MISN);const hechas=lanz.filter(m=>T.done[m.id]).length;const est=Object.values(T.stars).reduce((a,b)=>a+b,0);
+ let cuerpo='';
+ if(FASE>=2){cuerpo=`<h4>Ronda final: quién ve qué</h4><p style="margin:0 0 6px">Entre todos, marquen qué rol necesita cada sección el primer día de clases.</p><div style="overflow:auto;max-height:46vh"><table><thead><tr><th>Sección</th>${ROLES.map(r=>`<th>${esc(r)}</th>`).join('')}</tr></thead><tbody>${MODS.map((m,mi)=>`<tr><td>${esc(m)}</td>${ROLES.map(r=>{const on=T.acc[mi+'|'+r];return`<td class="${on?'on':'of'}" data-g="celda" data-m="${mi}" data-r="${esc(r)}">${on?'Sí':''}</td>`;}).join('')}</tr>`).join('')}</tbody></table></div><div class="row"><button data-g="enviarAcc">Enviar la propuesta del equipo</button>${T.acc_ok?'<span>Enviada</span>':''}</div>`;}
+ else if(MISN===0){cuerpo='<h4>Esperando la primera misión</h4><p>Cuando la pantalla grande la lance, aparece acá.</p>';}
+ else{const m=MISIONES[MISN-1];const d=T.done[m.id];
+  cuerpo=`<h4>${MISN}. ${esc(m.n)} ${d?`<span class="est">${'★'.repeat(T.stars[m.id]||1)}</span>`:''}</h4><p style="margin:0 0 6px">${esc(m.cons(e))}</p>${PIST[m.id]?`<div class="m"><b>Pista:</b> ${esc(m.pista(e))}</div>`:''}${(PASOS[m.id]||[]).length&&PIST[m.id]?'':''}${MSG[m.id]?`<div class="m ${MSG[m.id][0]?'ok':''}">${esc(MSG[m.id][1])}</div>`:''}${d?'<div class="m ok">Misión resuelta. Esperen la próxima en la pantalla grande.</div>':`<div class="row"><button data-g="listo" data-id="${m.id}">Ya lo hice</button><button class="s" data-g="pista" data-id="${m.id}">Pedir una pista</button></div>`}`;}
+ box.innerHTML=`<div class="h" data-g="plegar"><span>${esc(e.nombre)} <small>· ${esc(e.curso)}</small></span><span>${hechas}/${MISN} <span class="est" style="color:#FAD6AF">★ ${est}</span> ${ABIERTO?'▾':'▴'}</span></div>${ABIERTO?`<div class="b">${cuerpo}<div style="margin-top:10px;font-size:12px"><a href="#" data-g="nivel" style="color:#55558D">Cambiar de nivel</a></div></div>`:''}`;
+}
+const G={
+ plegar(){ABIERTO=!ABIERTO;pintar();},
+ pista(d){PIST[d.id]=true;T.hints[d.id]=(T.hints[d.id]||0)+(T.done[d.id]?0:1);save();pintar();},
+ listo(d){const m=MISIONES.find(x=>x.id===d.id);
+  if(COLS[m.id]&&!huboCambio(m.id)){T.fails[m.id]=(T.fails[m.id]||0)+1;MSG[m.id]=[false,'Todavía no veo cambios hechos en la app para esta misión. Revisen los pasos de la pantalla grande y prueben de nuevo.'];save();pintar();return;}
+  T.done[m.id]=true;T.stars[m.id]=Math.max(1,3-(T.hints[m.id]||0)-Math.max(0,(T.fails[m.id]||0)-1));efecto(m.id,T,EQUIPOS[TEAM]);MSG[m.id]=[true,'¡Lista!'];save();pintar();},
+ celda(d){const k=d.m+'|'+d.r;if(T.acc[k])delete T.acc[k];else T.acc[k]=1;T.acc_ok=false;save();pintar();},
+ enviarAcc(){T.acc_ok=true;save();pintar();}
+};
+function onSnap(s){SNAP=s;const c=s.control;const nueva=!T||c.sesion!==SES;
+ if(nueva){SES=c.sesion;const prev=s.equipos[TEAM];MSG={};PIST={};if(prev&&prev._ses===SES){T=prev;delete T._ses;}else{T=seed(TEAM);save();}}
+ MISN=c.mision||0;FASE=c.fase||1;pintar();}
+function elegirNivel(){return new Promise(res=>{const d=document.createElement('div');d.id='capa-pick';css();
+ d.innerHTML=`<div class="c"><h1>Demo de Legajos</h1><p style="font-size:19px;margin:0">Elegí tu nivel. Cada nivel trabaja con sus propios cursos y alumnos inventados.</p><div class="g">${ORDEN.map(k=>{const e=EQUIPOS[k];return`<button data-k="${k}" style="--c1:${e.c1};--c2:${e.c2};--c3:${e.c3}">${esc(e.nombre)}<div style="font-weight:400;font-size:15px">${esc(e.curso)}</div></button>`;}).join('')}</div></div>`;
+ d.addEventListener('click',ev=>{const b=ev.target.closest('[data-k]');if(!b)return;elegir(b.dataset.k);d.remove();res();});document.body.appendChild(d);});}
+window.__capaIniciar=async function(inicio){
+ const h=location.hash.slice(1);if(EQUIPOS[h])elegir(h);else TEAM=localStorage.getItem('capaNivel');
+ if(!EQUIPOS[TEAM]){TEAM=null;await elegirNivel();}
+ const e=EQUIPOS[TEAM],nk=window.CAPA.NIVK[TEAM].toLowerCase();
+ const u=S['usuarios/demo'];if(u){u.niveles={};u.niveles[nk]=true;u.modulos=u.modulos||{};delete u.modulos.msg_institucional;u.modulos[{inicial:'msg_inicial',primaria:'msg_primario',secv:'msg_sec_m',secm:'msg_sec_f'}[TEAM]]=true;}
+ inicio();
+ await Store.init();Store.sub(onSnap);
+};
+window.__capaCambiarNivel=()=>{localStorage.removeItem('capaNivel');location.hash='';location.reload();};
+G.nivel=()=>window.__capaCambiarNivel();
+})();
+
+(function(){const u=window.__S["usuarios/demo"];if(u&&u.modulos)delete u.modulos.msg_institucional;})();
+window.__capaIniciar(window.__INICIAR);
 </script>
 </body>
 </html>
