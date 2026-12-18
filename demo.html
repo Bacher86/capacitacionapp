@@ -20410,7 +20410,9 @@ const BASE=JSON.stringify(S);const base=JSON.parse(BASE);
 // colecciones que cambian al resolver cada misión (se compara contra el estado inicial)
 const COLS={cal:['eventos'],com:['comunicados','app_pedidos_firma'],msg:['app_conversaciones'],asi:['asistencias'],cale:['calendarioEscolar'],reg:['reglasAsistencia'],jus:['app_justificaciones'],not:['notas','itemsEvaluacion'],bol:['publicaciones','configuracion/publicacion','app_alumnos','boletines'],sal:['app_ddjj','configuracion/ddjj','app_fichas'],act:['actividadesComunidad'],con:['sancionesAlumnos'],doc:['invitaciones'],pas:['pase_borrador','pases_ciclo','pase_programado','promociones'],bach:['app_conversaciones']};
 const cambios=pref=>Object.keys(S).filter(p=>(p===pref||p.startsWith(pref+'/'))&&JSON.stringify(S[p])!==JSON.stringify(base[p])).concat(Object.keys(base).filter(p=>(p===pref||p.startsWith(pref+'/'))&&S[p]===undefined));
-const huboCambio=id=>(COLS[id]||[]).some(c=>cambios(c).length>0);
+const MB={};
+const tomar=id=>{if(MB[id])return;const o={};(COLS[id]||[]).forEach(c=>Object.keys(S).filter(p=>p===c||p.startsWith(c+'/')).forEach(p=>{o[p]=JSON.stringify(S[p]);}));MB[id]=o;};
+const huboCambio=id=>{if(!MB[id])return(COLS[id]||[]).some(c=>cambios(c).length>0);const o=MB[id];return(COLS[id]||[]).some(c=>Object.keys(S).some(p=>(p===c||p.startsWith(c+'/'))&&o[p]!==JSON.stringify(S[p]))||Object.keys(o).some(p=>(p===c||p.startsWith(c+'/'))&&S[p]===undefined));};
 // lo que ve la familia en la pantalla grande cuando un nivel termina una misión
 const efecto=(id,T,e)=>{const dc='Todo el colegio';
  if(id==='cal'&&!T.eventos.length)T.eventos=[{id:'e1',titulo:'Feriado',fecha:'2027-05-25',tipo:'Feriado',dest:e.nivel},{id:'e2',titulo:'Fecha judía',fecha:'2027-10-04',tipo:'Fecha judía',dest:e.nivel},{id:'e3',titulo:'Inicio de clases',fecha:'2027-03-01',tipo:'Inicio de clases',dest:e.nivel},{id:'e4',titulo:'Actividad: '+e.tema,fecha:'2027-04-14',tipo:'Actividad',dest:e.curso}];
@@ -20459,16 +20461,17 @@ function pintar(){
  css();let box=document.getElementById('capa');if(!box){box=document.createElement('div');box.id='capa';document.body.appendChild(box);
   box.addEventListener('click',ev=>{const b=ev.target.closest("[data-g]");if(!b)return;ev.preventDefault();G[b.dataset.g](b.dataset);});}
  const e=EQUIPOS[TEAM];box.style.setProperty('--c1',e.c1);box.style.width=FASE>=2?'min(760px,calc(100vw - 28px))':'';
- const lanz=MISIONES.slice(0,MISN);const hechas=lanz.filter(m=>T.done[m.id]).length;const est=Object.values(T.stars).reduce((a,b)=>a+b,0);
+ const CUR=Math.max(1,T.cur||1);const hechas=MISIONES.filter(m=>T.done[m.id]).length;const est=Object.values(T.stars).reduce((a,b)=>a+b,0);
  let cuerpo='';
  if(FASE>=2){cuerpo=`<h4>Ronda final: quién ve qué</h4><p style="margin:0 0 6px">Entre todos, marquen qué rol necesita cada sección el primer día de clases.</p><div style="overflow:auto;max-height:46vh"><table><thead><tr><th>Sección</th>${ROLES.map(r=>`<th>${esc(r)}</th>`).join('')}</tr></thead><tbody>${MODS.map((m,mi)=>`<tr><td>${esc(m)}</td>${ROLES.map(r=>{const on=T.acc[mi+'|'+r];return`<td class="${on?'on':'of'}" data-g="celda" data-m="${mi}" data-r="${esc(r)}">${on?'Sí':''}</td>`;}).join('')}</tr>`).join('')}</tbody></table></div><div class="row"><button data-g="enviarAcc">Enviar la propuesta del equipo</button>${T.acc_ok?'<span>Enviada</span>':''}</div>`;}
- else if(MISN===0){cuerpo='<h4>Esperando la primera misión</h4><p>Cuando la pantalla grande la lance, aparece acá.</p>';}
- else{const m=MISIONES[MISN-1];const d=T.done[m.id];
-  cuerpo=`<h4>${MISN}. ${esc(m.n)} ${d?`<span class="est">${'★'.repeat(T.stars[m.id]||1)}</span>`:''}</h4><p style="margin:0 0 6px">${esc(m.cons(e))}</p>${PIST[m.id]?`<div class="m"><b>Pista:</b> ${esc(m.pista(e))}</div>`:''}${(PASOS[m.id]||[]).length&&PIST[m.id]?'':''}${MSG[m.id]?`<div class="m ${MSG[m.id][0]?'ok':''}">${esc(MSG[m.id][1])}</div>`:''}${d?'<div class="m ok">Misión resuelta. Esperen la próxima en la pantalla grande.</div>':`<div class="row"><button data-g="listo" data-id="${m.id}">Ya lo hice</button><button class="s" data-g="pista" data-id="${m.id}">Pedir una pista</button></div>`}`;}
- box.innerHTML=`<div class="h" data-g="plegar"><span>${esc(e.nombre)} <small>· ${esc(e.curso)}</small></span><span>${hechas}/${MISN} <span class="est" style="color:#FAD6AF">★ ${est}</span> ${ABIERTO?'▾':'▴'}</span></div>${ABIERTO?`<div class="b">${cuerpo}<div style="margin-top:10px;font-size:12px"><a href="#" data-g="nivel" style="color:#55558D">Cambiar de nivel</a></div></div>`:''}`;
+ else if(CUR>MISIONES.length){cuerpo='<h4>¡Terminaron las '+MISIONES.length+' misiones!</h4><p>Esperen la ronda final en la pantalla grande.</p>';}
+ else{const m=MISIONES[CUR-1];const d=T.done[m.id];tomar(m.id);
+  cuerpo=`<h4>${CUR}. ${esc(m.n)} ${d?`<span class="est">${'★'.repeat(T.stars[m.id]||1)}</span>`:''}</h4><p style="margin:0 0 6px">${esc(m.cons(e))}</p>${PIST[m.id]?`<div class="m"><b>Pista:</b> ${esc(m.pista(e))}</div>`:''}${(PASOS[m.id]||[]).length&&PIST[m.id]?'':''}${MSG[m.id]?`<div class="m ${MSG[m.id][0]?'ok':''}">${esc(MSG[m.id][1])}</div>`:''}${d?`<div class="m ok">Misión resuelta.</div><div class="row"><button data-g="sig">${CUR<MISIONES.length?'Pasar a la misión '+(CUR+1)+' →':'Terminar'}</button></div>`:`<div class="row"><button data-g="listo" data-id="${m.id}">Ya lo hice</button><button class="s" data-g="pista" data-id="${m.id}">Pedir una pista</button></div>`}`;}
+ box.innerHTML=`<div class="h" data-g="plegar"><span>${esc(e.nombre)} <small>· ${esc(e.curso)}</small></span><span>${hechas}/${MISIONES.length} <span class="est" style="color:#FAD6AF">★ ${est}</span> ${ABIERTO?'▾':'▴'}</span></div>${ABIERTO?`<div class="b">${cuerpo}<div style="margin-top:10px;font-size:12px"><a href="#" data-g="nivel" style="color:#55558D">Cambiar de nivel</a></div></div>`:''}`;
 }
 const G={
  plegar(){ABIERTO=!ABIERTO;pintar();},
+ sig(){T.cur=Math.max(1,T.cur||1)+1;PIST={};save();pintar();},
  pista(d){PIST[d.id]=true;T.hints[d.id]=(T.hints[d.id]||0)+(T.done[d.id]?0:1);save();pintar();},
  listo(d){const m=MISIONES.find(x=>x.id===d.id);
   if(COLS[m.id]&&!huboCambio(m.id)){T.fails[m.id]=(T.fails[m.id]||0)+1;MSG[m.id]=[false,'Todavía no veo cambios hechos en la app para esta misión. Revisen los pasos de la pantalla grande y prueben de nuevo.'];save();pintar();return;}
