@@ -20168,11 +20168,6 @@ const MISIONES=[
   pista:e=>'Menú Comunicaciones › Actividades e inscripciones.',
   ver:(T,e)=>{const x=T.esp.actividades;
    {if(!x||!x.length)return[false,'Todavía no creaste la actividad.'];const a=x[0];if(+a.cupo!==12)return[false,'El cupo tiene que ser de 12 lugares.'];if(a.dest!==e.curso)return[false,'La actividad es solo para tu curso.'];if(!fechaOk(a.limite))return[false,'Falta la fecha límite de inscripción.'];return[true,'Actividad lista para inscribirse.'];}}},
- {id:'reu',n:'Reunión de informes',
-  cons:e=>`Armá la reunión de entrega de informes: 6 turnos de 10 minutos para el mismo día, empezando a las 18:30 h.`,
-  pista:e=>'Menú Comunicaciones › Actividades e inscripciones › pestaña Turnos con horario.',
-  ver:(T,e)=>{const x=T.esp.reuniones;
-   {if(!x||!x.turnos||!x.turnos.length)return[false,'Todavía no generaste los turnos.'];if(x.turnos.length!==6)return[false,'Tienen que ser 6 turnos.'];if(x.turnos[0]!=='18:30')return[false,'El primer turno es a las 18:30 h.'];if(!fechaOk(x.fecha))return[false,'Falta la fecha de la reunión.'];if(+x.dur!==10)return[false,'Cada turno dura 10 minutos.'];return[true,'Turnos de informes generados.'];}}},
  {id:'con',n:'Informe de convivencia',
   cons:e=>`Registrá un informe de convivencia de ${e.alumnos[3]} (tipo apercibimiento, con descripción) y notificá a la familia.`,
   pista:e=>'Menú Secretarías › Informes y sanciones.',
@@ -20212,6 +20207,7 @@ const _N=[
   ver:(T,e)=>{const J=T.just||{};for(const j of e.just){if(!J[j.id])return[false,'Todavía hay pedidos sin resolver.'];}for(const j of e.just){if((J[j.id]==='aceptada')!==j.ok)return[false,'Revisá el pedido de '+j.alumno+': '+(j.ok?'trae certificado y corresponde aceptarlo.':'no justifica la falta.')];}return[true,'Pedidos resueltos. Las familias reciben la respuesta.'];}}
 ];
 MISIONES.splice(MISIONES.findIndex(m=>m.id==='asi')+1,0,..._N);
+const ORDEN_M=['sal','asi','cale','reg','jus','not','bol','cal','com','act','msg','bach','con','doc'];MISIONES.sort((a,b)=>ORDEN_M.indexOf(a.id)-ORDEN_M.indexOf(b.id));
 const BACH={inicial:'Tomás',primaria:'Julia',secv:'Gabriel',secm:'Lucía'};
 const DOCS={inicial:{n:'Daniela Perel',m:'daniela.perel@ejemplo.com',mat:'Lenguaje'},primaria:{n:'Yoel Gutman',m:'yoel.gutman@ejemplo.com',mat:'Matemática'},secv:{n:'Rina Kogan',m:'rina.kogan@ejemplo.com',mat:'Historia'},secm:{n:'Tali Wolf',m:'tali.wolf@ejemplo.com',mat:'Biología'}};
 const PASOS={
@@ -20325,6 +20321,7 @@ window.__INICIAR=()=>window.__demo.iniciarSesion({uid:'demo',email:window.__DOC?
 (function(){const S=window.__S;const C=window.CAPA;const TSn=window.__demo.TS;const BZ={inicial:'inicial',primaria:'primario',secv:'secundario_m',secm:'secundario_f'};
  const alu=Object.keys(S).filter(p=>/^alumnos\/[^\/]+$/.test(p)).sort((x,y)=>+x.slice(9)-+y.slice(9));
  S['configuracion/cursosPublicos']={actualizadoEn:new Date().toISOString(),cursos:[['inicial','Sala de 3 Roja'],['inicial','Sala de 4 Verde'],['inicial','Sala de 5 Azul'],['primario','1.° grado A'],['primario','2.° grado A'],['primario','3.° grado A'],['primario','4.° grado A'],['primario','5.° grado A'],['primario','6.° grado A'],['secundario','1.° año varones'],['secundario','2.° año varones'],['secundario','3.° año varones'],['secundario','1.° año mujeres'],['secundario','2.° año mujeres'],['secundario','3.° año mujeres']].map(x=>({nivel:x[0],seccion:x[1]}))};
+ C.ORDEN.forEach(k=>['2026-b1','2026-b2','2026-b3','2026-b4'].forEach(sl=>{S['revisiones_notas/rv_'+k+sl]={slug:sl,curso:C.EQUIPOS[k].curso,ciclo:'2026',aprobado:true};}));
  Object.keys(S).filter(p=>p.startsWith('app_justificaciones/')).forEach(p=>delete S[p]);
  C.ORDEN.forEach(k=>{const e=C.EQUIPOS[k];
   const ps=alu.filter(p=>S[p].seccion===e.curso&&(S[p].nombre||'').indexOf('Bacher')!==0).slice(0,8);
@@ -20344,13 +20341,13 @@ let TEAM=null,T=null,SES=null,MISN=0,FASE=1,ABIERTO=true,MSG={},PIST={},SNAP=nul
 const S=window.__demo.S;
 const BASE=JSON.stringify(S);const base=JSON.parse(BASE);
 // colecciones que cambian al resolver cada misión (se compara contra el estado inicial)
-const COLS={cal:['eventos'],com:['comunicados','app_pedidos_firma'],msg:['app_conversaciones'],asi:['asistencias'],cale:['calendarioEscolar'],reg:['reglasAsistencia'],jus:['app_justificaciones'],not:['notas','itemsEvaluacion'],bol:['publicaciones','configuracion/publicacion','app_alumnos','boletines'],sal:['app_ddjj','configuracion/ddjj','app_fichas'],act:['actividadesComunidad'],reu:['reuniones','turnos'],con:['sancionesAlumnos'],doc:['invitaciones'],pas:['pase_borrador','pases_ciclo','pase_programado','promociones'],bach:['app_conversaciones']};
+const COLS={cal:['eventos'],com:['comunicados','app_pedidos_firma'],msg:['app_conversaciones'],asi:['asistencias'],cale:['calendarioEscolar'],reg:['reglasAsistencia'],jus:['app_justificaciones'],not:['notas','itemsEvaluacion'],bol:['publicaciones','configuracion/publicacion','app_alumnos','boletines'],sal:['app_ddjj','configuracion/ddjj','app_fichas'],act:['actividadesComunidad'],con:['sancionesAlumnos'],doc:['invitaciones'],pas:['pase_borrador','pases_ciclo','pase_programado','promociones'],bach:['app_conversaciones']};
 const cambios=pref=>Object.keys(S).filter(p=>(p===pref||p.startsWith(pref+'/'))&&JSON.stringify(S[p])!==JSON.stringify(base[p])).concat(Object.keys(base).filter(p=>(p===pref||p.startsWith(pref+'/'))&&S[p]===undefined));
 const huboCambio=id=>(COLS[id]||[]).some(c=>cambios(c).length>0);
 // lo que ve la familia en la pantalla grande cuando un nivel termina una misión
 const efecto=(id,T,e)=>{const dc='Todo el colegio';
- if(id==='cal')T.eventos=[{id:'e1',titulo:'Feriado',fecha:'2027-05-25',tipo:'Feriado',dest:e.nivel},{id:'e2',titulo:'Fecha judía',fecha:'2027-10-04',tipo:'Fecha judía',dest:e.nivel},{id:'e3',titulo:'Inicio de clases',fecha:'2027-03-01',tipo:'Inicio de clases',dest:e.nivel},{id:'e4',titulo:'Actividad: '+e.tema,fecha:'2027-04-14',tipo:'Actividad',dest:e.curso}];
- if(id==='com'){T.comunicados=[{titulo:'Bienvenidos al ciclo 2027',texto:'Les damos la bienvenida a un nuevo año.',dest:[e.curso]}];T.autorizaciones=[{titulo:'Salida educativa',texto:'Autorizo a mi hijo/a a participar.',dest:e.curso}];}
+ if(id==='cal'&&!T.eventos.length)T.eventos=[{id:'e1',titulo:'Feriado',fecha:'2027-05-25',tipo:'Feriado',dest:e.nivel},{id:'e2',titulo:'Fecha judía',fecha:'2027-10-04',tipo:'Fecha judía',dest:e.nivel},{id:'e3',titulo:'Inicio de clases',fecha:'2027-03-01',tipo:'Inicio de clases',dest:e.nivel},{id:'e4',titulo:'Actividad: '+e.tema,fecha:'2027-04-14',tipo:'Actividad',dest:e.curso}];
+ if(id==='com'&&!T.comunicados.length){T.comunicados=[{titulo:'Bienvenidos al ciclo 2027',texto:'Les damos la bienvenida a un nuevo año.',dest:[e.curso]}];T.autorizaciones=[{titulo:'Salida educativa',texto:'Autorizo a mi hijo/a a participar.',dest:e.curso}];}
  if(id==='cale')T.calEsc=[{fecha:'2027-05-20',tipo:'sin',motivo:'Sin clases',nivel:require_nivk(e)},{fecha:'2027-05-25',tipo:'medio',motivo:'Medio día',nivel:require_nivk(e)}];
  if(id==='act')(T.esp.actividades=T.esp.actividades||[]).push({titulo:'Taller de cocina',fecha:'2027-04-20',cupo:'12',limite:'2027-04-10',dest:e.curso});
  if(id==='bol')T.boletinPub=[e.curso];
@@ -20379,6 +20376,17 @@ function css(){if(document.getElementById('capa-css'))return;const st=document.c
 #capa-pick .g{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
 #capa-pick button{border:0;border-radius:14px;padding:22px 10px;font:700 20px Assistant,sans-serif;cursor:pointer;color:var(--c3);background:var(--c2);border:3px solid var(--c1)}
 `;document.head.appendChild(st);}
+
+// lo que se carga de verdad en la demo se refleja en la app de familias de la pantalla grande
+let ULT='';
+function espejo(){if(!T)return;const e=EQUIPOS[TEAM];const nuevos=pref=>Object.keys(S).filter(p=>p.startsWith(pref+'/')&&p.split('/').length===2&&JSON.stringify(S[p])!==JSON.stringify(base[p])).map(p=>({id:p.split('/')[1],...S[p]}));
+ const evs=[];nuevos('eventos').forEach(x=>{const cs=(x.cursos&&x.cursos.length)?x.cursos:['Todo el colegio'];cs.forEach(c=>evs.push({id:x.id+c,titulo:x.titulo,fecha:x.fecha,tipo:x.tipo||'Acto',dest:c}));});
+ const coms=nuevos('comunicados').filter(x=>x.estado!=='borrador').map(x=>({titulo:x.titulo,texto:x.texto||'',dest:(x.cursos&&x.cursos.length)?x.cursos:['Todo el colegio']}));
+ const auts=nuevos('app_pedidos_firma').map(x=>({titulo:x.titulo||'Autorización',texto:x.texto||'',dest:(x.cursos&&x.cursos[0])||(x.cursosLista&&x.cursosLista[0])||'Todo el colegio'}));
+ const acts=nuevos('actividadesComunidad').map(x=>({titulo:x.nombre||x.titulo||'Actividad',fecha:x.fecha||'',cupo:x.cupo||'',limite:x.limite||'',dest:(x.cursosLista&&x.cursosLista[0])||((x.niveles&&x.niveles[0])?e.nivel:'Todo el colegio')}));
+ const pubs=nuevos('publicaciones').filter(x=>x.publicado===true&&x.curso===e.curso);const sig=JSON.stringify([evs,coms,auts,acts,pubs.length]);if(sig===ULT)return;ULT=sig;
+ if(evs.length)T.eventos=evs;if(coms.length)T.comunicados=coms;if(auts.length)T.autorizaciones=auts;if(acts.length){T.esp=T.esp||{};T.esp.actividades=acts;}T.boletinPub=pubs.length?[e.curso]:[];save();}
+setInterval(espejo,1200);
 function pintar(){
  css();let box=document.getElementById('capa');if(!box){box=document.createElement('div');box.id='capa';document.body.appendChild(box);
   box.addEventListener('click',ev=>{const b=ev.target.closest("[data-g]");if(!b)return;ev.preventDefault();G[b.dataset.g](b.dataset);});}
