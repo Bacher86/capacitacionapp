@@ -49,11 +49,11 @@ th{font-size:12px;color:var(--mid);text-transform:uppercase;letter-spacing:.05em
 .shell{display:grid;grid-template-columns:250px minmax(0,1fr) 340px;min-height:100vh}
 .shell.demo{grid-template-columns:250px minmax(0,1fr)}
 .tabs-h{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
-.lanza{background:#13134F;color:#fff;border-radius:18px;padding:16px 20px;margin-top:10px}
-.lanza ol{margin:8px 0 12px;padding-left:26px;font-size:19px;line-height:1.45}
+.lanza{background:#13134F;color:#fff;border-radius:16px;padding:12px 18px;margin-top:8px}
+.lanza ol{margin:6px 0 10px;padding-left:24px;font-size:16px;line-height:1.35}
 .lanza ol li{margin:3px 0}
 .lanza .como{font-weight:800;font-size:15px;letter-spacing:.04em;opacity:.8;margin-top:8px}
-.lanza .big{font-family:'Frank Ruhl Libre',serif;font-size:30px;line-height:1.2}
+.lanza .big{font-family:'Frank Ruhl Libre',serif;font-size:26px;line-height:1.15}
 .lanza .btn{background:#F2EADC;color:#13134F}
 .lanza .btn.sec{background:transparent;color:#F2EADC;border:1.5px solid #F2EADC}
 .chiphijo{border:0;border-radius:999px;padding:5px 10px;background:rgba(255,255,255,.15);color:#F2EADC;font:700 12px Assistant,sans-serif;position:relative}
@@ -97,14 +97,18 @@ th{font-size:12px;color:var(--mid);text-transform:uppercase;letter-spacing:.05em
 .cand{font-size:42px}
 @media(max-width:1000px){.shell{grid-template-columns:1fr}.side,.rail{position:static;max-height:none}.side{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.side .g{display:none}.side .tit{width:100%}.side button{width:auto;display:inline-block}.rail{border-left:0;border-top:1px solid #e1dccd}}
 /* Proyector */
-.host{min-height:100vh;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,3fr);gap:22px;padding:22px 26px 80px}
-.host h1{font-size:44px}
+.host{min-height:100vh;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,3fr);gap:22px;padding:14px 26px 12px}
+.host+.camino{display:none}
+.host h1{font-size:30px;margin:0}
+.eqgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.discreta{margin-top:10px;display:flex;gap:16px;flex-wrap:wrap}
+.discreta .link{background:none;border:0;color:#8a86a8;font:600 12px Assistant,sans-serif;padding:0;cursor:pointer;text-decoration:underline}
 .hcol{min-width:0}
 .host>.hcol.noprint{position:sticky;top:0;align-self:start;max-height:100vh;overflow:hidden}
-.eqcard{border-radius:18px;padding:16px 18px;background:var(--c2);border-left:10px solid var(--c1);margin-top:12px}
-.eqcard h3{color:var(--c3);font-size:26px}
-.pasos{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
-.paso{width:30px;height:30px;border-radius:8px;background:#fff;border:2px solid #d9d4c4;display:grid;place-items:center;font-weight:800;font-size:14px;color:#a39e8d}
+.eqcard{border-radius:16px;padding:10px 14px;background:var(--c2);border-left:8px solid var(--c1);margin-top:0}
+.eqcard h3{color:var(--c3);font-size:20px}
+.pasos{display:flex;gap:3px;margin-top:6px;flex-wrap:wrap}
+.paso{width:20px;height:20px;border-radius:6px;background:#fff;border:2px solid #d9d4c4;display:grid;place-items:center;font-weight:800;font-size:10px;color:#a39e8d}
 .paso.now{outline:3px solid #13134F}
 .paso.ok{background:var(--c1);border-color:var(--c1);color:#fff}
 .medidor{height:30px;border-radius:999px;background:#fff;overflow:hidden;border:2px solid var(--azul)}
@@ -186,8 +190,8 @@ const NOTAS_TXT=e=>Object.entries(e.notas).map(([i,v])=>`${e.alumnos[i]}: ${v.jo
 // ───────── Misiones ─────────
 const MISIONES=[
  {id:'cal',n:'Calendario',
-  cons:e=>`Cargá en el calendario institucional cuatro cosas de 2027: un feriado y una fecha judía, que van para todo el colegio; el inicio de clases de ${e.nivel}, que va solo para tu nivel; y una actividad de ${e.tema}, que va solo para ${e.curso}.`,
-  pista:e=>'Menú Comunicaciones › Calendario institucional. Fijate bien a quién le llega cada fecha.',
+  cons:e=>`Cargá en la agenda de la app de familias cuatro cosas de 2027: un feriado y una fecha judía, que van para todo el colegio; el inicio de clases de ${e.nivel}, que va solo para tu nivel; y una actividad de ${e.tema}, que va solo para ${e.curso}.`,
+  pista:e=>'Menú Comunicaciones › pestaña Agenda › «+ Nuevo evento». Fijate bien a quién le llega cada fecha.',
   ver:(T,e)=>{const need=[['Feriado','Todo el colegio'],['Fecha judía','Todo el colegio'],['Inicio de clases',e.nivel],['Actividad',e.curso]];
    for(const [t,d] of need){const ev=T.eventos.find(x=>x.tipo===t);if(!ev)return[false,`Todavía falta cargar: ${t.toLowerCase()}.`];
     if(!fechaOk(ev.fecha)||!ev.fecha.startsWith('2027'))return[false,`La fecha de «${t.toLowerCase()}» tiene que ser de 2027.`];
@@ -258,15 +262,7 @@ const MISIONES=[
    if(!x)return[false,'Todavía no creaste la invitación.'];if(x.nombre!==D.n)return[false,'Revisá el nombre de la docente.'];if(x.mail!==D.m)return[false,'Revisá el mail: tiene que ser '+D.m+'.'];
    if(x.cursos.length!==1||x.cursos[0]!==e.curso)return[false,'Tiene que tomar asistencia solo en '+e.curso+'.'];
    if(!x.mats.length||x.mats[0].mat!==D.mat)return[false,'Falta la materia '+D.mat+'.'];if(x.mats[0].curso!==e.curso)return[false,'Las notas son solo de '+e.curso+', no de todos los cursos.'];
-   return[true,'Invitación creada. Ahora le mandan el mensaje por WhatsApp o mail.'];}},
- {id:'pas',n:'Pase de ciclo',
-  cons:e=>`Armá el pase de ciclo de ${e.curso}: ${e.alumnos[e.pase.queda]} queda en el mismo curso, ${e.alumnos[e.pase.nosigue]} no sigue por mudanza, ${e.alumnos[e.pase.pend]} queda pendiente de aprobación, y los demás pasan. Confirmá el pase.`,
-  pista:e=>'Menú El colegio › Promoción manual (armar el pase).',
-  ver:(T,e)=>{const x=T.esp.pase;
-   {if(!x||!x.confirmado)return[false,'Falta confirmar el pase.'];const f=i=>(x.filas||{})[i]||{};
-    for(let i=0;i<e.alumnos.length;i++){const r=f(i);const esp=i===e.pase.queda?'queda':i===e.pase.nosigue?'baja':i===e.pase.pend?'pend':'pasa';if((r.dest||'pasa')!==esp)return[false,'Revisá el destino de '+e.alumnos[i]+'.'];if(esp==='baja'&&r.motivo!=='Mudanza')return[false,'Falta el motivo por el que '+e.alumnos[i]+' no sigue.'];}
-    return[true,'Pase armado y confirmado.'];}}}
-
+   return[true,'Invitación creada. Ahora le mandan el mensaje por WhatsApp o mail.'];}}
  ,{id:'bach',n:'Mensaje a una familia',
   cons:e=>`La familia Bacher tiene un hijo o hija en cada nivel. Escribile un mensaje a la familia Bacher por ${BACH[e.k]} (${e.curso}): avisales que mañana hay reunión de familias a las 18:30 h y que los esperamos.`,
   pista:e=>'Menú Secretarías › Mensajes (chat con familias) › Nueva conversación. Elegí bien por cuál de los cuatro hijos de la familia Bacher escribís.',
@@ -279,13 +275,9 @@ const NIVK={inicial:'Inicial',primaria:'Primario',secv:'Secundario',secm:'Secund
 const UMBRAL={Inicial:75,Primario:80,Secundario:85};
 const _N=[
  {id:'cale',n:'Calendario escolar',
-  cons:e=>`Cargá en el calendario escolar del nivel ${NIVK[e.k]}: un día sin clases por una jornada institucional (el 20/05/2027) y un medio día por el acto del 25 de Mayo (el 25/05/2027).`,
-  pista:e=>'Menú Académico › Calendario y horarios › pestaña Calendario escolar. Elegí bien el nivel y el tipo de día.',
-  ver:(T,e)=>{const c=T.calEsc||[];if(!c.length)return[false,'Todavía no cargaste ningún día.'];const mio=c.filter(x=>x.nivel===NIVK[e.k]);if(!mio.length)return[false,'Los días tienen que ser del nivel '+NIVK[e.k]+'.'];
-   if(c.some(x=>x.nivel!==NIVK[e.k]))return[false,'Hay un día cargado en otro nivel. Quitalo.'];
-   const a=mio.find(x=>x.fecha==='2027-05-20');if(!a)return[false,'Falta la jornada institucional del 20/05/2027.'];if(a.tipo!=='sin')return[false,'La jornada institucional es un día sin clases.'];
-   const b=mio.find(x=>x.fecha==='2027-05-25');if(!b)return[false,'Falta el acto del 25/05/2027.'];if(b.tipo!=='medio')return[false,'El acto del 25 de Mayo es medio día.'];
-   return[true,'Calendario escolar cargado. Las familias ven esos días en la agenda.'];}},
+  cons:e=>`Mirá el calendario escolar del nivel ${NIVK[e.k]}: ¿cuántos días sin clases y cuántos medios días tiene este año? Anotalos. Lo carga la dirección, pero ustedes tienen que saber dónde mirarlo.`,
+  pista:e=>'Menú Académico › Calendario y horarios › pestaña Calendario escolar.',
+  ver:(T,e)=>[true,'Listo.']},
  {id:'reg',n:'Reglas de asistencia',
   cons:e=>`Cargá las reglas del porcentaje del nivel ${NIVK[e.k]}: mínimo de ${UMBRAL[NIVK[e.k]]} % de asistencia, las ausencias justificadas no cuentan como falta, la llegada tarde equivale a 0,25 de falta y el retiro anticipado a 0,5.`,
   pista:e=>'Menú Académico › Calendario y horarios › pestaña Reglas del porcentaje. Acordate de guardar.',
@@ -300,22 +292,22 @@ MISIONES.splice(MISIONES.findIndex(m=>m.id==='asi')+1,0,..._N);
 const BACH={inicial:'Tomás',primaria:'Julia',secv:'Gabriel',secm:'Lucía'};
 const DOCS={inicial:{n:'Daniela Perel',m:'daniela.perel@ejemplo.com',mat:'Lenguaje'},primaria:{n:'Yoel Gutman',m:'yoel.gutman@ejemplo.com',mat:'Matemática'},secv:{n:'Rina Kogan',m:'rina.kogan@ejemplo.com',mat:'Historia'},secm:{n:'Tali Wolf',m:'tali.wolf@ejemplo.com',mat:'Biología'}};
 const PASOS={
- cal:['Menú Comunicaciones › Calendario institucional.','Completá el título, la fecha, el tipo y para quién va (todo el colegio, un nivel o un curso).','Tocá «Agregar al calendario».','Repetí con cada fecha de la consigna.'],
- com:['Menú Comunicaciones › Comunicados para familias: título, texto y para quién. Tocá «Publicar comunicado».','Después, menú Secretarías › Autorizaciones: qué se autoriza, detalle, fecha límite y para quién. Tocá «Pedir autorización».'],
- msg:['Menú Secretarías › Mensajes (chat con familias).','Abrí cada conversación y leé la consulta.','Si es para responder: escribí la respuesta, tocá «Responder» y después «Marcar como resuelto».','Si es de otra área: elegí a quién derivarla y tocá «Derivar».'],
+ cal:['Menú Comunicaciones › pestaña Agenda.','Tocá «+ Nuevo evento».','Completá el título, la fecha y para quién va (todo el colegio, un nivel o un curso) y guardá.','Repetí con cada fecha de la consigna.'],
+ com:['Menú Comunicaciones › Comunicados para familias: armá el comunicado, elegí para quién va y publicalo.','Después, menú Secretarías › Autorizaciones › «+ Nuevo pedido»: título, texto, para quién, y tocá «Publicar».'],
+ msg:['Menú Secretarías › Mensajes (chat con familias).','Abrí cada conversación y leé la consulta.','Si es para responder: escribí la respuesta y enviala; después marcá la conversación como resuelta.','Si es de otra área: derivala al chat que corresponde.'],
  asi:['Menú Académico › Asistencia.','Marcá a cada alumno: presente, ausente o llegó tarde.','Tocá «Guardar asistencia».'],
- cale:['Menú Académico › Calendario y horarios › pestaña Calendario escolar.','Elegí el nivel, la fecha, el tipo de día (sin clases o medio día) y el motivo.','Tocá «Agregar al calendario» y repetí con el otro día.'],
- reg:['Menú Académico › Calendario y horarios › pestaña Reglas del porcentaje.','Completá el porcentaje mínimo, si las justificadas cuentan como falta, la llegada tarde y el retiro.','Tocá «Guardar reglas de este nivel».'],
+ cale:['Menú Académico › Calendario y horarios › pestaña Calendario escolar.','Elegí tu nivel y mirá los días marcados.'],
+ reg:['Menú Académico › Calendario y horarios › pestaña Reglas del porcentaje.','Completá el porcentaje mínimo, si las justificadas cuentan como falta, la llegada tarde y el retiro.','Guardá las reglas de tu nivel.'],
  jus:['Menú Académico › Justificaciones.','Leé el motivo de cada pedido y mirá si trae certificado.','Tocá «Aceptar» o «Rechazar» en cada uno.'],
  not:['Menú Académico › Notas.','Cargá la nota de cada alumno que pide la consigna.','Tocá «Guardar».'],
- bol:['Menú Académico › Publicar boletines.','Elegí el curso y tocá «Publicar a las familias».','Después abrí el boletín del alumno y descargalo, como lo haría una familia.'],
- sal:['Menú Alumnos › Buscar / Perfil: escribí el nombre y abrí la ficha de salud.','Después, menú Alumnos › Declaración jurada de salud: elegí el curso y tocá «Pedir a las familias».'],
- act:['Menú Comunicaciones › Actividades e inscripciones.','Completá el nombre, la fecha, el cupo, hasta cuándo se inscriben y para quién.','Tocá «Crear actividad».'],
- reu:['Menú Comunicaciones › Actividades e inscripciones › pestaña Turnos con horario.','Elegí la fecha, la hora del primer turno, cuánto dura cada uno y cuántos son.','Tocá «Generar turnos».'],
- con:['Menú Secretarías › Informes y sanciones.','Elegí el alumno y el tipo de informe, y contá qué pasó.','Tildá «Notificar a la familia» y tocá «Guardar informe».'],
- doc:['Menú El colegio › Docentes (altas y traslados).','Escribí el nombre y el mail de la docente.','Tildá el curso donde toma asistencia y elegí la materia donde carga notas, con su curso.','Tocá «Crear invitación».'],
+ bol:['Menú Académico › Publicar boletines.','Elegí el curso y el bimestre y tocá «publicar todos».'],
+ sal:['Menú Alumnos › Fichas de salud: abrí la ficha de un alumno.','Después, menú Alumnos › Declaración jurada de salud: pedila al curso.'],
+ act:['Menú Comunicaciones › Actividades e inscripciones.','Tocá «+ Nueva actividad».','Completá el nombre, la fecha, el cupo, hasta cuándo se inscriben y para quién, y guardá.'],
+ reu:['Menú Comunicaciones › Actividades e inscripciones › Turnos con horario (reunión de informes).','Elegí la fecha, la hora del primer turno, cuánto dura cada uno y cuántos son.','Generá los turnos.'],
+ con:['Menú Secretarías › Informes y sanciones.','Tocá «+ Cargar informe o sanción».','Elegí el alumno y el tipo de informe, y contá qué pasó; avisá a la familia y guardá.'],
+ doc:['Menú Secretarías › Docentes (altas y traslados).','Escribí el nombre y el mail de la docente.','Elegí el curso donde toma asistencia y la materia donde carga notas, con su curso.','Creá la invitación.'],
  pas:['Menú El colegio › Promoción manual (armar el pase).','Elegí para cada alumno qué pasa, y el motivo si no sigue.','Tocá «Confirmar el pase».'],
- bach:['Menú Secretarías › Mensajes (chat con familias).','Bajá hasta «Nueva conversación».','Elegí a quién le escribís, escribí el mensaje y tocá «Enviar mensaje».']
+ bach:['Menú Secretarías › Mensajes (chat con familias).','Tocá «✉ Nueva conversación».','Elegí a la familia Bacher y a su hijo/a de tu nivel, escribí el mensaje y enviá.']
 };
 const MIS_BY_ID=Object.fromEntries(MISIONES.map(m=>[m.id,m]));
 
@@ -329,6 +321,7 @@ const seed=k=>({k,eventos:[],comunicados:[],autorizaciones:[],mensajes:EQUIPOS[k
 
 // ───────── Sincronización (nube si hay conexión con Firebase; si no, solo entre pestañas de este navegador) ─────────
 const FB_CFG={apiKey:"AIzaSyCzDZo0VksMHZUz2ztJoE3JDRMfspcKh9o",authDomain:"capac-74369.firebaseapp.com",projectId:"capac-74369",storageBucket:"capac-74369.firebasestorage.app",messagingSenderId:"344153939602",appId:"1:344153939602:web:5b62af05f7df172c7a904b"};
+window.__CAPA_EXPORT=()=>({EQUIPOS,MISIONES,PASOS,ORDEN,seed,Store,MODS,ROLES,NIVK,BACH});
 const Store=(()=>{
  let mode='local',db=null,bc=null;const docs={},subs=[];let motivo='';
  const snap=()=>{const eq={};ORDEN.forEach(k=>{const d=docs[k];let o=null;if(d){try{o=JSON.parse(d.d||'{}');}catch(e){o=null;}if(o)o._ses=d.sesion;}eq[k]=o;});return{control:docs.control||{fase:1,sesion:'s0'},equipos:eq,modo:mode,motivo};};
@@ -360,231 +353,9 @@ const Store=(()=>{
   putControl(c){this.put('control',c);}
  };})();
 
-// ───────── Equipo: réplica de Legajos ─────────
-let CALTAB='cal',DEMO=false,MISN=0,TEAM=null,T=null,SES='s0',FASE=1,VISTA='inicio',MISOPEN='cal',ACTTAB='insc',PERFIL=null,SELMSG='m1',VERBOSE={},PISTAS={};
-const root=()=>$('#root');
-const saveT=()=>{if(!DEMO)Store.putEquipo(TEAM,T,SES);};
-const ee=()=>EQUIPOS[TEAM];
-const aplicarColores=e=>{const r=document.documentElement.style;r.setProperty('--c1',e.c1);r.setProperty('--c2',e.c2);r.setProperty('--c3',e.c3);r.setProperty('--acc',e.c3);r.setProperty('--acc2',e.c2);};
-const MENU=[
- ['Inicio',[['inicio','Inicio']]],
- ['Alumnos',[['alumnos','Lista de alumnos'],['buscar','Buscar / Perfil'],['ddjj','Declaración jurada de salud']]],
- ['Académico',[['notas','Notas'],['asistencia','Asistencia'],['calhor','Calendario y horarios'],['justif','Justificaciones'],['publicar','Publicar boletines']]],
- ['Comunicaciones',[['comunicados','Comunicados para familias'],['calendario','Calendario institucional'],['actividades','Actividades e inscripciones']]],
- ['Secretarías',[['autorizaciones','Autorizaciones'],['convivencia','Informes y sanciones'],['mensajes','Mensajes (chat con familias)'],['eoe','EOE']]],
- ['El colegio',[['pase','Promoción manual (armar el pase)'],['docentes','Docentes (altas y traslados)'],['l_cursos','Cursos'],['l_materias','Materias y períodos']]],
- ['Ajustes',[['l_usuarios','Usuarios y permisos'],['l_familia','App de familias: secciones'],['l_alertas','Alertas y configuración'],['l_audit','Auditoría y backup']]]
-];
-const LOCKS={
- l_cursos:['Cursos','Acá se crean los cursos de cada ciclo y se renombran. Se hace una sola vez, cuando arranca el año.'],
- l_materias:['Materias y períodos','Acá se definen las materias de cada curso y los trimestres. Se configura al inicio del ciclo.'],
- l_usuarios:['Usuarios y permisos','Acá se da de alta a cada persona y se decide qué módulos ve. Lo hace la administración, a partir de la hoja de accesos que van a completar hoy.'],
- l_familia:['App de familias: secciones','Acá se decide qué secciones ven las familias en su app y cuándo se lanzan.'],
- l_alertas:['Alertas y configuración','Avisos automáticos, horarios de envío, Shabat y fiestas, y mails. Es configuración general de la app.'],
- l_audit:['Auditoría y backup','Queda registrado quién hizo qué, y se guardan copias de seguridad. Solo lo mira la administración.']
-};
-function irA(v){VISTA=v;renderMenu();renderVista();window.scrollTo(0,0);}
-function renderTeam(){
- const e=ee();aplicarColores(e);
- root().innerHTML=`<div class="shell ${DEMO?'demo':''}"><aside class="side" id="menu"></aside><main class="main" id="vista"></main>${DEMO?'':'<aside class="rail" id="rail"></aside>'}</div>`;
- renderMenu();renderVista();renderRail();
-}
-function renderMenu(){
- const m=['<div class="tit">Legajos</div>'];
- if(FASE>=2)m.push(`<div class="g">Ronda final</div><button class="${VISTA==='final'?'on':''}" data-a="ir" data-v="final">Quién ve qué</button>`);
- for(const [g,items] of MENU){m.push(`<div class="g">${esc(g)}</div>`);for(const [k,l] of items)m.push(`<button class="${VISTA===k?'on':''} ${k.startsWith('l_')?'lock':''}" data-a="ir" data-v="${k}">${esc(l)}</button>`);}
- $('#menu').innerHTML=m.join('');
-}
-function renderVista(){const f=VIEWS[VISTA]||VIEWS.inicio;f();}
-function toast(sel,txt,ok){const x=$(sel);if(x)x.innerHTML=`<div class="msg ${ok?'ok':''}">${esc(txt)}</div>`;}
-const head=(t,em,sub)=>`<h2>${esc(t)}${em?` <em>${esc(em)}</em>`:''}</h2><p class="sub">${sub||''}</p>`;
-const cuentaFam=dest=>{const keys=new Set();dest.forEach(d=>{if(d==='Todo el colegio')ORDEN.forEach(k=>keys.add(k));else for(const k of ORDEN){const e=EQUIPOS[k];if(e.nivel===d||e.curso===d)keys.add(k);}});return keys.size*8;};
-const destChecks=(sel,name,pre)=>`<div class="lista-dest">${DEST.map(d=>`<label class="chk"><input type="checkbox" name="${name}" value="${esc(d)}" ${pre.includes(d)?'checked':''}> ${esc(d)}</label>`).join('')}</div>`;
-const destSel=(id,val)=>`<select id="${id}">${DEST.map(d=>`<option ${d===val?'selected':''}>${esc(d)}</option>`).join('')}</select>`;
-
-
-function nuevoMsgHtml(){const e=ee();const opts=[`<option value="">Elegí a quién le escribís…</option>`];
- ORDEN.forEach(k=>opts.push(`<option value="bach|${k}">Familia Bacher · ${esc(BACH[k])} (${esc(EQUIPOS[k].curso)})</option>`));
- e.alumnos.slice(0,4).forEach((n,i)=>opts.push(`<option value="fam|${i}">Familia de ${esc(prim(n))} (${esc(e.curso)})</option>`));
- return`<div class="card" style="margin-top:14px"><h3 style="font-size:24px">Nueva conversación</h3><p class="muted" style="margin:4px 0 0">Para escribirle vos primero a una familia. Le llega a su app, en el chat del hijo o hija que elijas.</p>
- <label>Para</label><select id="n-p">${opts.join('')}</select><label>Mensaje</label><textarea id="n-t" placeholder="Escribí el mensaje"></textarea><p style="margin-top:8px"><button class="btn sm" data-a="enviarMsg">Enviar mensaje</button></p><div id="n-msg"></div>
- ${(T.salientes||[]).map(x=>`<div class="card" style="margin-top:10px;background:var(--klaf);box-shadow:none"><b>${x.para==='bach'?'Familia Bacher · '+esc(x.hijo):'Familia de '+esc(x.hijo)}</b><div class="muted">${esc(x.texto)}</div><span class="chip ok">Enviado</span></div>`).join('')}</div>`;}
-const VIEWS={
- inicio(){const e=ee();if(DEMO){$('#vista').innerHTML=`${head('Legajos','(demo)','La app de gestión del colegio, con alumnos y familias inventados.')}<div class="card"><p style="font-size:18px;margin:0 0 10px">Recorré el menú de la izquierda y abrí cada sección. Nada de lo que toques se guarda.</p><p class="muted" style="margin:0">Las secciones apagadas las configura la administración y no se tocan.</p></div>`;return;}
-  $('#vista').innerHTML=`${head('Bienvenidos a','Legajos','Es la app de gestión del colegio, con alumnos y familias inventados.')}
-  <div class="card"><p style="font-size:18px;margin:0 0 10px"><b>Su equipo:</b> ${esc(e.nombre)} · ${esc(e.curso)}</p>
-  ${DEMO?'<p style="margin:0 0 8px">Esta es una demo para recorrer libremente: nada de lo que toquen se guarda.</p>':''}<p style="margin:0 0 8px;${DEMO?'display:none':''}">A la derecha están las misiones. Las resuelven recorriendo el menú de la izquierda, como si fuera el primer día de clases de 2027.</p>
-  <p style="margin:0 0 8px">Cuando terminen una, tocan <b>Revisar mi trabajo</b>. Si algo falta, la app les va a decir qué, pero no cómo. Las pistas están, pero cada una resta una estrella.</p>
-  <p class="muted" style="margin:0">Todo lo que hagan va a aparecer en la app de familias que se ve en la pantalla grande.</p></div>
-  <div class="card" style="margin-top:14px"><h3 style="font-size:22px;margin-bottom:6px">Antes de empezar, un recorrido</h3><p class="muted" style="margin:0">El menú tiene más cosas que las misiones de hoy. Abran cada sección y miren qué hay. Las que están más apagadas las configura la administración y no se tocan.</p></div>`;},
- alumnos(){const e=ee();$('#vista').innerHTML=`${head('Lista de','alumnos','Todos los cursos de la demo. Tocá un nombre para abrir su perfil.')}<div class="card tbl-wrap"><table><thead><tr><th>Alumno/a</th><th>Curso</th><th>Ficha de salud</th></tr></thead><tbody>${TODOS.map(a=>`<tr><td><a href="#" data-a="perfil" data-k="${a.k}" data-i="${a.i}" style="color:var(--azul);font-weight:700">${esc(a.nombre)}</a></td><td>${esc(a.curso)}</td><td>${a.ddjj?'<span class="chip ok">Completa</span>':'<span class="chip">Pendiente</span>'}</td></tr>`).join('')}</tbody></table></div>`;},
- buscar(){$('#vista').innerHTML=`${head('Buscar y','perfil','Escribí un nombre o un apellido.')}<div class="card"><input id="q" placeholder="Nombre o apellido" autocomplete="off"><div id="res" style="margin-top:12px"></div></div><div id="perfil" style="margin-top:14px"></div>`;
-  const pintar=()=>{const q=($('#q').value||'').trim().toLowerCase();const r=q.length<2?[]:TODOS.filter(a=>a.nombre.toLowerCase().includes(q));$('#res').innerHTML=q.length<2?'<span class="muted">Empezá a escribir…</span>':r.length?r.map(a=>`<div class="hilo" data-a="perfil" data-k="${a.k}" data-i="${a.i}"><b>${esc(a.nombre)}</b> <span class="muted">· ${esc(a.curso)}</span></div>`).join(''):'<span class="muted">No hay resultados.</span>';};
-  $('#q').addEventListener('input',pintar);pintar();if(PERFIL)A.mostrarPerfil(PERFIL.k,PERFIL.i);},
- ddjj(){const e=ee();const cursos=ORDEN.map(k=>EQUIPOS[k].curso);
-  $('#vista').innerHTML=`${head('Declaración jurada','de salud','Elegí a qué cursos se les pide. Las familias la completan y firman desde la app.')}
-  <div class="card"><b>Pedir a los cursos</b><div class="lista-dest" style="margin-top:6px">${cursos.map(c=>`<label class="chk"><input type="checkbox" name="dj" value="${esc(c)}" ${T.ddjj.includes(c)?'checked':''}> ${esc(c)}</label>`).join('')}</div><p style="margin-top:10px"><button class="btn" data-a="guardarDdjj">Pedir a las familias</button></p><div id="dj-msg"></div></div>
-  <div class="card tbl-wrap" style="margin-top:14px"><b>Seguimiento de ${esc(e.curso)}</b><table><thead><tr><th>Alumno/a</th><th>Estado</th></tr></thead><tbody>${e.alumnos.map((n,i)=>{const a=TODOS.find(x=>x.k===TEAM&&x.i===i);return`<tr><td>${esc(n)}</td><td>${a.ddjj&&T.ddjj.includes(e.curso)?'<span class="chip ok">Completada y firmada</span>':T.ddjj.includes(e.curso)?'<span class="chip warn">Falta</span>':'<span class="chip">Sin pedir</span>'}</td></tr>`;}).join('')}</tbody></table></div>`;},
- notas(){const e=ee();const ini=!!e.opc;
-  const campo=(i,j)=>{const v=(T.notas[i]||[])[j];return ini?`<select data-n="${i}-${j}"><option value=""></option>${e.opc.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select>`:`<input type="number" min="1" max="10" data-n="${i}-${j}" value="${v==null?'':esc(v)}" style="max-width:90px">`;};
-  $('#vista').innerHTML=`${head(ini?'Informe de':'Carga de','notas'.replace('notas',ini?'sala':'notas'),`${esc(e.curso)} · primer trimestre`)}
-  <div class="card tbl-wrap"><table><thead><tr><th>Alumno/a</th>${e.cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${e.alumnos.map((n,i)=>`<tr><td>${esc(n)}</td><td>${campo(i,0)}</td><td>${campo(i,1)}</td></tr>`).join('')}</tbody></table>
-  <p style="margin-top:12px"><button class="btn" data-a="guardarNotas">Guardar</button></p><div id="nt-msg"></div></div>`;},
- asistencia(){const e=ee();
-  $('#vista').innerHTML=`${head('Asistencia','de hoy',esc(e.curso))}<div class="card tbl-wrap"><table><thead><tr><th>Alumno/a</th><th>Hoy</th></tr></thead><tbody>${e.alumnos.map((n,i)=>{const v=T.asis.marcas[i]||'P';return`<tr><td>${esc(n)}</td><td><div class="seg">${[['P','Presente'],['A','Ausente'],['T','Tarde']].map(([k,l])=>`<button class="${v===k?'on':''}" data-a="marca" data-i="${i}" data-v="${k}">${l}</button>`).join('')}</div></td></tr>`;}).join('')}</tbody></table>
-  <p style="margin-top:12px"><button class="btn" data-a="guardarAsis">Guardar asistencia</button> ${T.asis.guardada?'<span class="chip ok">Guardada</span>':''}</p></div>`;},
- publicar(){const e=ee();const cursos=ORDEN.map(k=>EQUIPOS[k].curso);
-  $('#vista').innerHTML=`${head('Publicar','boletines','Las familias lo ven y lo descargan desde la app, curso por curso.')}
-  <div class="card"><b>Elegí qué cursos publicar</b><div class="lista-dest" style="margin-top:6px">${cursos.map(c=>`<label class="chk"><input type="checkbox" name="pb" value="${esc(c)}" ${T.boletinPub.includes(c)?'checked':''}> ${esc(c)} ${c===e.curso?(Object.keys(T.notas).length?'<span class="chip ok">notas cargadas</span>':'<span class="chip warn">sin notas</span>'):'<span class="chip">de otro equipo</span>'}</label>`).join('')}</div>
-  <p style="margin-top:10px"><button class="btn" data-a="guardarPub">Publicar a las familias</button></p><div id="pb-msg"></div></div>
-  ${T.boletinPub.includes(e.curso)?`<div class="card tbl-wrap" style="margin-top:14px"><b>Boletines de ${esc(e.curso)}</b><table><tbody>${e.alumnos.map((n,i)=>`<tr><td>${esc(n)}</td><td style="text-align:right"><button class="btn sec sm" data-a="verBoletin" data-i="${i}">Ver boletín</button></td></tr>`).join('')}</tbody></table><div id="bol-prev"></div></div>`:''}`;},
- comunicados(){const e=ee();
-  $('#vista').innerHTML=`${head('Comunicados','para familias','Lo que publiques llega a la app de las familias que elijas.')}
-  <div class="card"><label style="margin-top:0">Título</label><input id="c-t" placeholder="Ej.: Salida didáctica"><label>Texto</label><textarea id="c-x" placeholder="Contá qué, cuándo y qué tienen que hacer las familias"></textarea>
-  <label>Para quién</label>${destChecks('', 'cd', ['Todo el colegio'])}<p id="c-cuenta" class="muted" style="margin:6px 0 0"></p>
-  <label class="chk" style="margin-top:8px"><input type="checkbox" id="c-conf"> Pedir confirmación de lectura</label>
-  <p style="margin-top:10px"><button class="btn" data-a="pubCom">Publicar comunicado</button></p><div id="c-msg"></div></div>
-  <div style="margin-top:14px">${T.comunicados.map(c=>`<div class="card" style="margin-bottom:10px"><b>${esc(c.titulo)}</b><div class="muted">Para: ${esc(c.dest.join(', '))} · llega a ${cuentaFam(c.dest)} familias${c.confirma?' · pide confirmación':''}</div></div>`).join('')||'<p class="muted">Todavía no publicaste comunicados.</p>'}</div>`;
-  const cuenta=()=>{const d=$$('input[name=cd]:checked').map(x=>x.value);$('#c-cuenta').innerHTML=d.length?`Este comunicado llega a <b>${cuentaFam(d)} familias</b>.`:'Elegí al menos un destinatario.';};
-  $$('input[name=cd]').forEach(x=>x.addEventListener('change',cuenta));cuenta();},
- calendario(){
-  const orden=[...T.eventos].sort((a,b)=>(a.fecha||'').localeCompare(b.fecha||''));
-  $('#vista').innerHTML=`${head('Calendario','institucional','Feriados, fechas judías, inicio de clases y actividades.')}
-  <div class="card"><div class="grid2"><div><label style="margin-top:0">Título</label><input id="e-t" placeholder="Ej.: Inicio de clases"></div><div><label style="margin-top:0">Fecha</label><input type="date" id="e-f"></div>
-  <div><label>Tipo</label><select id="e-tipo">${['Feriado','Fecha judía','Inicio de clases','Actividad','Reunión','Otro'].map(t=>`<option>${t}</option>`).join('')}</select></div><div><label>Le llega a</label>${destSel('e-d','Todo el colegio')}</div></div>
-  <p style="margin-top:12px"><button class="btn" data-a="addEvento">Agregar al calendario</button></p><div id="e-msg"></div></div>
-  <div class="card tbl-wrap" style="margin-top:14px"><table><thead><tr><th>Fecha</th><th>Título</th><th>Tipo</th><th>Le llega a</th><th></th></tr></thead><tbody>${orden.map(x=>`<tr><td>${fmtF(x.fecha)}</td><td>${esc(x.titulo)}</td><td>${esc(x.tipo)}</td><td>${esc(x.dest)}</td><td><button class="btn ghost sm" data-a="delEvento" data-id="${x.id}">Quitar</button></td></tr>`).join('')||'<tr><td colspan="5" class="muted">Todavía no cargaste fechas.</td></tr>'}</tbody></table></div>`;},
- actividades(){const e=ee();const x=T.esp.actividades||[];const r=T.esp.reuniones;
-  const tabs=`<div class="seg" style="margin-bottom:14px"><button class="${ACTTAB==='insc'?'on':''}" data-a="tab" data-v="insc">Inscripciones</button><button class="${ACTTAB==='turnos'?'on':''}" data-a="tab" data-v="turnos">Turnos con horario</button></div>`;
-  if(ACTTAB==='insc'){$('#vista').innerHTML=`${head('Actividades e','inscripciones','Talleres, salidas y todo lo que tenga cupo.')}${tabs}<div class="card"><div class="grid2"><div><label style="margin-top:0">Nombre de la actividad</label><input id="a-t" placeholder="Ej.: Taller de cocina"></div><div><label style="margin-top:0">Fecha</label><input type="date" id="a-f"></div><div><label>Cupo</label><input type="number" id="a-c" min="1" value="20"></div><div><label>Inscripción hasta</label><input type="date" id="a-l"></div></div><label>Para quién</label>${destSel('a-d','Todo el colegio')}<p style="margin-top:12px"><button class="btn" data-a="addActividad">Crear actividad</button></p><div id="a-msg"></div></div>
-   <div style="margin-top:14px">${x.map(a=>`<div class="card" style="margin-bottom:10px"><b>${esc(a.titulo)}</b><div class="muted">${esc(a.dest)} · cupo ${esc(a.cupo)} · hasta ${fmtF(a.limite)}</div></div>`).join('')}</div>`;}
-  else{$('#vista').innerHTML=`${head('Turnos con','horario','Para reuniones y entrega de informes: la app arma los turnos y las familias eligen.')}${tabs}<div class="card"><div class="grid2"><div><label style="margin-top:0">Fecha de la reunión</label><input type="date" id="r-f"></div><div><label style="margin-top:0">Primer turno</label><input type="time" id="r-h" value="09:00"></div><div><label>Minutos por turno</label><input type="number" id="r-d" min="5" value="15"></div><div><label>Cantidad de turnos</label><input type="number" id="r-n" min="1" value="4"></div></div><p style="margin-top:12px"><button class="btn" data-a="genTurnos">Generar turnos</button></p><div id="r-msg"></div></div>
-   ${r&&r.turnos?`<div class="card" style="margin-top:14px"><b>${fmtF(r.fecha)}</b><div class="fila" style="margin-top:8px">${r.turnos.map(t=>`<span class="chip">${t} h</span>`).join('')}</div></div>`:''}`;}},
- autorizaciones(){
-  $('#vista').innerHTML=`${head('Autorizaciones','y firmas','Pedí a las familias que autoricen. Responden desde la app.')}
-  <div class="card"><label style="margin-top:0">Qué se autoriza</label><input id="u-t" placeholder="Ej.: Salida didáctica"><label>Detalle</label><textarea id="u-x"></textarea><div class="grid2"><div><label>Responder antes del</label><input type="date" id="u-l"></div><div><label>Para quién</label>${destSel('u-d','Todo el colegio')}</div></div><p style="margin-top:12px"><button class="btn" data-a="pubAut">Pedir autorización</button></p><div id="u-msg"></div></div>
-  <div style="margin-top:14px">${T.autorizaciones.map(a=>`<div class="card" style="margin-bottom:10px"><b>${esc(a.titulo)}</b><div class="muted">Para: ${esc(a.dest)} · hasta ${fmtF(a.limite)} · respondieron 0 de ${cuentaFam([a.dest])}</div></div>`).join('')}</div>`;},
- mensajes(){const e=ee();const ms=e.mensajes;const cur=ms.find(m=>m.id===SELMSG)||ms[0];const t=T.mensajes.find(m=>m.id===cur.id);
-  $('#vista').innerHTML=`${head('Mensajes','de familias','Lo que escriben las familias desde la app.')}<div class="grid2" style="align-items:start"><div>${ms.map(m=>{const s=T.mensajes.find(x=>x.id===m.id);return`<div class="hilo ${m.id===cur.id?'on':''}" data-a="selMsg" data-id="${m.id}"><b>${esc(m.de)}</b><div class="muted">${esc(m.asunto)}</div>${s.resuelto?'<span class="chip ok">Resuelto</span>':s.derivado?`<span class="chip">Derivado a ${esc(s.derivado)}</span>`:'<span class="chip warn">Sin responder</span>'}</div>`;}).join('')}</div>
-  <div class="card"><b>${esc(cur.de)}</b><p style="margin:8px 0;background:var(--klaf);border-radius:12px;padding:10px">${esc(cur.texto)}</p>${t.resp?`<p style="margin:0 0 8px;background:var(--lav);border-radius:12px;padding:10px"><b>Vos:</b> ${esc(t.resp)}</p>`:''}
-   <label>Tu respuesta</label><textarea id="m-r" placeholder="Escribí la respuesta"></textarea><p style="margin-top:8px" class="fila"><button class="btn sm" data-a="responder">Responder</button><button class="btn sec sm" data-a="resolver">Marcar como resuelto</button></p>
-   <label>Derivar a</label><div class="fila"><select id="m-d" style="max-width:220px"><option value="">Elegí…</option>${['Coordinación','Dirección','Secretaría','Administración','EOE'].map(x=>`<option>${x}</option>`).join('')}</select><button class="btn ghost sm" data-a="derivar">Derivar</button></div><div id="m-msg"></div></div></div>${nuevoMsgHtml()}`;},
- convivencia(){const e=ee();const x=T.esp.convivencia||[];
-  $('#vista').innerHTML=`${head('Informes y','sanciones','Es confidencial. La familia solo ve que hay una comunicación, nunca el detalle.')}
-  <div class="card"><div class="grid2"><div><label style="margin-top:0">Alumno/a</label><select id="v-a">${e.alumnos.map(n=>`<option>${esc(n)}</option>`).join('')}</select></div><div><label style="margin-top:0">Tipo</label><select id="v-t">${['Informe','Apercibimiento','Amonestación','Suspensión'].map(t=>`<option>${t}</option>`).join('')}</select></div><div><label>Fecha</label><input type="date" id="v-f"></div></div>
-  <label>Qué pasó (reservado)</label><textarea id="v-d" placeholder="Describí lo ocurrido con claridad"></textarea><label class="chk"><input type="checkbox" id="v-n"> Notificar a la familia</label><p style="margin-top:8px"><button class="btn" data-a="addConv">Guardar informe</button></p><div id="v-msg"></div></div>
-  <div style="margin-top:14px">${x.map(r=>`<div class="card" style="margin-bottom:10px"><b>${esc(r.alumno)}</b> · ${esc(r.tipo)} ${r.notificada?'<span class="chip ok">Familia notificada</span>':'<span class="chip">Sin notificar</span>'}<div class="muted">${esc(r.desc)}</div></div>`).join('')}</div>`;},
- eoe(){const d=T.mensajes.filter(m=>m.derivado==='EOE');const e=ee();
-  $('#vista').innerHTML=`${head('EOE','','Equipo de Orientación Escolar. Lo ve únicamente ese equipo.')}<div class="card">${d.length?d.map(m=>{const o=e.mensajes.find(x=>x.id===m.id);return`<p style="margin:0 0 10px"><b>${esc(o.de)}</b><br>${esc(o.texto)}</p>`;}).join(''):'<p class="muted" style="margin:0">No hay derivaciones. Cuando alguien derive un mensaje al EOE, aparece acá y la familia no ve nada de esto.</p>'}</div>`;},
- docentes(){const e=ee();const x=T.esp.docentes||[];const mats=[DOCS[e.k].mat,'Matemática','Lengua','Historia','Biología','Inglés'].filter((v,i,a)=>a.indexOf(v)===i);const cursos=[e.curso,e.sig];
-  $('#vista').innerHTML=`${head('Docentes','(altas y traslados)','Se crea la invitación con el curso y las materias. La docente se registra con ese mail y ya entra con lo suyo.')}
-  <div class="card"><label style="margin-top:0">Nombre y apellido</label><input id="d-n"><label>Mail (con el que va a registrarse)</label><input id="d-m" type="email">
-  <label>Cursos donde toma asistencia</label><div>${cursos.map(c=>`<label class="chk"><input type="checkbox" class="d-c" value="${esc(c)}"> ${esc(c)}</label>`).join('')}</div>
-  <label>Materia donde carga notas</label><div class="grid2"><select id="d-mat"><option value="">Elegí la materia</option>${mats.map(v=>`<option>${esc(v)}</option>`).join('')}</select><select id="d-mc"><option value="todas">Todos los cursos</option>${cursos.map(c=>`<option>${esc(c)}</option>`).join('')}</select></div>
-  <p style="margin-top:12px"><button class="btn" data-a="altaDoc">Crear invitación</button></p><div id="d-msg"></div><p class="muted" style="font-size:13px">Crear el alta no manda ningún mail: después copiás el mensaje y se lo mandás por WhatsApp o mail.</p></div>
-  <div style="margin-top:14px">${x.map(r=>`<div class="card" style="margin-bottom:10px"><b>${esc(r.nombre)}</b> <span class="chip">Invitación creada</span><div class="muted">${esc(r.mail)} · Asistencia: ${esc(r.cursos.join(', ')||'sin cursos')} · Notas: ${r.mats.map(m=>esc(m.mat)+' ('+esc(m.curso==='todas'?'todos los cursos':m.curso)+')').join(', ')||'sin materias'}</div></div>`).join('')}</div>`;},
-
- calhor(){const e=ee();const nk=NIVK[e.k];const tabs=[['cal','Calendario escolar'],['hor','Horarios por curso'],['reg','Reglas del porcentaje'],['lim','Hora límite de solicitudes']];
-  const bar=`<div class="seg" style="margin-bottom:14px;flex-wrap:wrap">${tabs.map(([k,l])=>`<button class="${CALTAB===k?'on':''}" data-a="caltab" data-v="${k}">${l}</button>`).join('')}</div>`;
-  let body='';
-  if(CALTAB==='cal'){body=`<div class="card"><p class="muted" style="margin:0 0 10px">Los días sin clases y los medios días de cada nivel. Con esto se calcula la asistencia y las familias lo ven en la agenda.</p>
-   <div class="grid2"><div><label style="margin-top:0">Nivel</label><select id="c-n">${['Inicial','Primario','Secundario'].map(n=>`<option ${n===nk?'selected':''}>${n}</option>`).join('')}</select></div><div><label style="margin-top:0">Fecha</label><input type="date" id="c-f"></div></div>
-   <div class="grid2"><div><label>Tipo de día</label><select id="c-t"><option value="sin">Sin clases</option><option value="medio">Medio día</option></select></div><div><label>Motivo</label><input id="c-m" placeholder="Ej.: Jornada institucional"></div></div>
-   <p style="margin-top:10px"><button class="btn" data-a="addCal">Agregar al calendario</button></p><div id="c-msg"></div>
-   ${(T.calEsc||[]).map((x,i)=>`<div class="card" style="margin-top:10px;background:var(--klaf);box-shadow:none"><b>${fmtF(x.fecha)}</b> · ${esc(x.nivel)} · ${x.tipo==='sin'?'Sin clases':'Medio día'}<div class="muted">${esc(x.motivo||'')}</div><button class="btn ghost sm" data-a="delCal" data-i="${i}">Quitar</button></div>`).join('')}</div>`;}
-  if(CALTAB==='hor')body=`<div class="card"><p class="muted" style="margin:0">Las materias de cada día para cada curso, con sus módulos. Para hoy ya está cargado: pueden mirarlo, no hace falta tocarlo.</p><p style="margin:12px 0 0"><b>${esc(e.curso)}</b> · lunes a viernes · 30 módulos por semana</p></div>`;
-  if(CALTAB==='lim')body=`<div class="card"><p class="muted" style="margin:0">Hasta qué hora del día se pueden pedir justificaciones y retiros. Hoy no se toca.</p><p style="margin:12px 0 0"><b>Límite:</b> 9:30 h</p></div>`;
-  if(CALTAB==='reg'){const r=(T.reglas||{})[nk]||{umbral:85,justCuentan:true,tarde:0.25,retiro:0.5};
-   body=`<div class="card"><p class="muted" style="margin:0 0 8px">Cada nivel tiene sus propias reglas. Con ellas se calcula cuánto cuenta cada tipo de falta.</p><label style="margin-top:0">Nivel</label><select disabled><option>${nk}</option></select>
-   <label>Porcentaje mínimo de asistencia para no adeudar la materia (%)</label><input id="g-u" type="number" min="1" max="100" value="${r.umbral}">
-   <label class="chk"><input type="checkbox" id="g-j" ${r.justCuentan?'checked':''}> Las ausencias justificadas cuentan como falta</label>
-   <label>Llegada tarde: cuánto de una falta equivale</label><input id="g-t" type="number" min="0" max="1" step="0.05" value="${r.tarde}">
-   <label>Retiro anticipado: cuánto de una falta equivale</label><input id="g-r" type="number" min="0" max="1" step="0.05" value="${r.retiro}">
-   <p style="margin-top:12px" class="fila"><button class="btn" data-a="guardarReglas">Guardar reglas de este nivel</button>${(T.reglas||{})[nk]?'<span class="chip ok">Guardadas</span>':''}</p><div id="g-msg"></div></div>`;}
-  $('#vista').innerHTML=`${head('Calendario','y horarios','Qué días hay clases y cómo se calcula la asistencia.')}${bar}${body}`;},
- justif(){const e=ee();const J=T.just||{};
-  $('#vista').innerHTML=`${head('Justificaciones','de inasistencia','Pedidos que mandan las familias desde la app. Al aceptar, la falta queda como justificada y la familia lo ve en la app.')}
-  ${e.just.map(j=>`<div class="card" style="margin-bottom:10px"><b>${esc(j.alumno)}</b> · ${esc(e.curso)}<div class="muted">Falta del <b>${fmtF(j.fecha)}</b> · motivo: ${esc(j.motivo)}</div><p style="margin:8px 0">${esc(j.detalle)}</p>
-   <p class="muted" style="margin:0 0 8px">${j.cert?'Certificado adjunto':'Sin certificado adjunto'}</p>
-   ${J[j.id]?`<span class="chip ${J[j.id]==='aceptada'?'ok':'warn'}">${J[j.id]==='aceptada'?'Aceptada':'Rechazada'}</span>`:`<div class="fila"><button class="btn sm" data-a="juzgar" data-id="${j.id}" data-v="aceptada">Aceptar</button><button class="btn sec sm" data-a="juzgar" data-id="${j.id}" data-v="rechazada">Rechazar</button></div>`}</div>`).join('')}`;},
- pase(){const e=ee();const pase=T.esp.pase||{filas:{},confirmado:false};const f=i=>pase.filas[i]||{dest:'pasa',motivo:''};
-  $('#vista').innerHTML=`${head('Promoción manual','(armar el pase)','Acá se arma el pase de cada alumno. Nada se mueve hasta confirmarlo y ejecutarlo desde «Pasar de ciclo».')}
-  <div class="card tbl-wrap"><table><thead><tr><th>Alumno/a</th><th>Curso actual</th><th>Qué pasa</th><th>Si no sigue, motivo</th></tr></thead><tbody>${e.alumnos.map((n,i)=>{const r=f(i);return`<tr><td>${esc(n)}</td><td>${esc(e.curso)}</td><td><select data-p="${i}">${[['pasa','Pasa a '+e.sig],['queda','Queda en '+e.curso],['pend','Pendiente de aprobación'],['baja','No sigue (ex alumno/a)']].map(([k,l])=>`<option value="${k}" ${r.dest===k?'selected':''}>${esc(l)}</option>`).join('')}</select></td><td><select data-pm="${i}" ${r.dest==='baja'?'':'disabled'}><option value=""></option>${['No continúa el ciclo siguiente','Cambio de escuela','Mudanza','Decisión familiar','Otro'].map(m=>`<option ${r.motivo===m?'selected':''}>${m}</option>`).join('')}</select></td></tr>`;}).join('')}</tbody></table>
-  <p style="margin-top:12px" class="fila"><button class="btn" data-a="confirmarPase">Confirmar el pase</button> ${pase.confirmado?'<span class="chip ok">Confirmado</span>':''}</p><div id="p-msg"></div></div>`;
-  $$('select[data-p]').forEach(s=>s.addEventListener('change',()=>A.cambiaPase(+s.dataset.p,'dest',s.value)));$$('select[data-pm]').forEach(s=>s.addEventListener('change',()=>A.cambiaPase(+s.dataset.pm,'motivo',s.value)));},
- final(){const cell=(mi,r)=>T.acc[mi+'|'+r];
-  $('#vista').innerHTML=`${head('Ronda final:','quién ve qué','Decidan entre todos qué roles tienen acceso a cada sección. Tocá una celda para darle acceso.')}
-  <div class="banner">Piensen en el primer día de clases. ¿Quién necesita qué para trabajar, y quién no debería verlo?</div>
-  <div class="card tbl-wrap matriz"><table><thead><tr><th>Sección</th>${ROLES.map(r=>`<th class="c">${esc(r)}</th>`).join('')}</tr></thead><tbody>${MODS.map((m,mi)=>`<tr><td>${esc(m)}</td>${ROLES.map(r=>`<td class="c"><button class="celda ${cell(mi,r)?'on':''}" data-a="celda" data-m="${mi}" data-r="${esc(r)}">${cell(mi,r)?'Sí':''}</button></td>`).join('')}</tr>`).join('')}</tbody></table>
-  <p style="margin-top:12px" class="fila"><button class="btn" data-a="enviarAcc">Enviar la propuesta del equipo</button> ${T.acc_ok?'<span class="chip ok">Enviada</span>':''}</p></div>`;},
-};
-function lockView(k){const [t,d]=LOCKS[k];$('#vista').innerHTML=`${head(t,'','')}<div class="card" style="text-align:center;padding:34px"><div style="font-size:15px;font-weight:800;letter-spacing:.08em;color:var(--mid)">SOLO ADMINISTRACIÓN</div><p style="font-size:19px;max-width:520px;margin:12px auto 0">${esc(d)}</p><p class="muted" style="margin-top:14px">Hoy no se toca, pero es bueno saber que existe.</p></div>`;}
-Object.keys(LOCKS).forEach(k=>{VIEWS[k]=()=>lockView(k);});
-
-// ───────── Misiones (panel derecho) ─────────
-function renderRail(){
- if(DEMO||!$('#rail'))return;
- const e=ee();const lanz=MISIONES.slice(0,MISN);const hechas=lanz.filter(m=>T.done[m.id]).length;const est=Object.values(T.stars).reduce((a,b)=>a+b,0);
- $('#rail').innerHTML=`<div class="tophead"><span class="dot"></span><div><b style="font-size:17px">${esc(e.nombre)}</b><div class="muted">${esc(e.curso)}</div></div></div>
-  <div class="muted" style="margin-bottom:6px">${hechas} de ${MISN} misiones lanzadas · <span class="stars">★ ${est}</span></div><div class="medidor" style="height:16px"><i style="width:${MISN?hechas/MISN*100:0}%"></i></div>
-  ${MISN===0?'<div class="mis act"><h4>Esperando la primera misión</h4><p>Cuando la pantalla grande lance la misión 1, aparece acá.</p></div>':''}${lanz.map((m,idx)=>{const d=T.done[m.id],ab=MISOPEN===m.id;return`<div class="mis ${d?'ok':''} ${ab?'act':''}"><div class="fila" style="justify-content:space-between;cursor:pointer" data-a="abrirMis" data-id="${m.id}"><h4>${idx+1}. ${esc(m.n)}</h4>${d?`<span class="stars">${'★'.repeat(T.stars[m.id]||1)}</span>`:''}</div>
-   ${ab?`<p>${esc(m.cons(e))}</p>${PISTAS[m.id]?`<div class="pista"><b>Pista:</b> ${esc(m.pista(e))}</div>`:''}${VERBOSE[m.id]?`<div class="msg ${VERBOSE[m.id][0]?'ok':''}">${esc(VERBOSE[m.id][1])}</div>`:''}<div class="fila" style="margin-top:10px">${d?`<button class="btn sm" data-a="sigMis" data-id="${m.id}">Siguiente misión</button>`:''}<button class="btn ${d?'sec':''} sm" data-a="revisar" data-id="${m.id}">Revisar mi trabajo</button>${PISTAS[m.id]?'':`<button class="btn ghost sm" data-a="pista" data-id="${m.id}">Pedir una pista</button>`}</div>`:''}</div>`;}).join('')}`;
-}
-
-// ───────── Acciones ─────────
-const A={
- ir(d){irA(d.v);},
- tab(d){ACTTAB=d.v;renderVista();},
- abrirMis(d){MISOPEN=MISOPEN===d.id?'':d.id;renderRail();},
- pista(d){PISTAS[d.id]=1;T.hints[d.id]=(T.hints[d.id]||0)+1;saveT();renderRail();},
- sigMis(d){const i=MISIONES.findIndex(m=>m.id===d.id);const lz=MISIONES.slice(0,MISN);const sig=lz.slice(i+1).concat(lz.slice(0,i)).find(x=>!T.done[x.id]);MISOPEN=sig?sig.id:'';renderRail();},
- revisar(d){const m=MIS_BY_ID[d.id];const [ok,msg]=m.ver(T,ee());VERBOSE[d.id]=[ok,msg];
-  if(ok&&!T.done[d.id]){T.done[d.id]=true;T.stars[d.id]=Math.max(1,3-(T.hints[d.id]||0)-Math.max(0,(T.fails[d.id]||0)-1));}
-  else if(!ok){T.fails[d.id]=(T.fails[d.id]||0)+1;}
-  saveT();renderRail();},
- perfil(d){A.mostrarPerfil(d.k,+d.i);if(VISTA!=='buscar'){PERFIL={k:d.k,i:+d.i};irA('buscar');}},
- mostrarPerfil(k,i){PERFIL={k,i};const a=TODOS.find(x=>x.k===k&&x.i===i);const e=EQUIPOS[k];const box=$('#perfil');if(!box)return;
-  box.innerHTML=`<div class="card"><h3 style="font-size:26px">${esc(a.nombre)}</h3><div class="muted">${esc(a.curso)} · DNI ${a.dni}</div>
-  <div class="grid2" style="margin-top:12px"><div class="card" style="background:var(--klaf);box-shadow:none"><b>Ficha de salud</b><p style="margin:6px 0 0">Vacunas: ${esc(a.vac)}<br>Declaración jurada: ${a.ddjj?'completada':'pendiente'}<br>Obra social: cargada</p></div><div class="card" style="background:var(--klaf);box-shadow:none"><b>Contactos</b><p style="margin:6px 0 0">Familia de ${esc(prim(a.nombre))}<br>Teléfono y mail cargados</p></div></div></div>`;
-  if(k===TEAM&&i===ee().perfilIdx&&!T.perfilVisto){T.perfilVisto=true;saveT();}},
- guardarDdjj(){T.ddjj=$$('input[name=dj]:checked').map(x=>x.value);saveT();renderVista();setTimeout(()=>toast('#dj-msg',T.ddjj.length?'Listo: las familias de '+T.ddjj.join(' y ')+' ya ven el pedido en su app.':'No elegiste ningún curso.',!!T.ddjj.length),0);},
- guardarNotas(){const e=ee();$$('[data-n]').forEach(x=>{const [i,j]=x.dataset.n.split('-').map(Number);T.notas[i]=T.notas[i]||['',''];T.notas[i][j]=x.value;});
-  for(const i of Object.keys(T.notas)){if(T.notas[i].every(v=>v===''||v==null))delete T.notas[i];}saveT();toast('#nt-msg','Guardado.',true);},
- marca(d){T.asis.marcas[d.i]=d.v;T.asis.guardada=false;saveT();renderVista();},
- guardarAsis(){T.asis.guardada=true;saveT();renderVista();},
- guardarPub(){T.boletinPub=$$('input[name=pb]:checked').map(x=>x.value);if(!T.boletinPub.includes(ee().curso))T.boletinDesc=false;saveT();renderVista();setTimeout(()=>toast('#pb-msg',T.boletinPub.length?'Publicado. Las familias lo ven en su app.':'No elegiste ningún curso.',!!T.boletinPub.length),0);},
- verBoletin(d){const e=ee();const i=+d.i;const n=T.notas[i]||['—','—'];
-  $('#bol-prev').innerHTML=`<div class="card" style="margin-top:12px;background:var(--klaf);box-shadow:none"><h3 style="font-size:22px">Boletín de ${esc(e.alumnos[i])}</h3><div class="muted">${esc(e.curso)} · primer trimestre</div><table><tbody><tr><td>${esc(e.cols[0])}</td><td><b>${esc(n[0]||'—')}</b></td></tr><tr><td>${esc(e.cols[1])}</td><td><b>${esc(n[1]||'—')}</b></td></tr></tbody></table><p class="fila" style="margin-top:10px"><button class="btn sm" data-a="descBol" data-i="${i}">Descargar PDF</button><button class="btn ghost sm" data-a="descBol" data-i="${i}">Imprimir</button></p><div id="bol-msg"></div></div>`;},
- descBol(d){if(+d.i===0){T.boletinDesc=true;saveT();}toast('#bol-msg','Se generó el boletín. En la app real se descarga como PDF.',true);},
- pubCom(){const t=$('#c-t').value.trim(),x=$('#c-x').value.trim(),dest=$$('input[name=cd]:checked').map(v=>v.value);if(!t||!x||!dest.length)return toast('#c-msg','Completá el título, el texto y a quién le llega.');
-  T.comunicados.unshift({id:'c'+Date.now(),titulo:t,texto:x,dest,confirma:$('#c-conf').checked});saveT();renderVista();},
- pubAut(){const t=$('#u-t').value.trim(),l=$('#u-l').value,d=$('#u-d').value;if(!t)return toast('#u-msg','Poné qué se autoriza.');
-  T.autorizaciones.unshift({id:'u'+Date.now(),titulo:t,texto:$('#u-x').value.trim(),limite:l,dest:d});saveT();renderVista();},
- addEvento(){const t=$('#e-t').value.trim(),f=$('#e-f').value;if(!t||!f)return toast('#e-msg','Completá el título y la fecha.');
-  T.eventos.push({id:'e'+Date.now(),titulo:t,fecha:f,tipo:$('#e-tipo').value,dest:$('#e-d').value});saveT();renderVista();},
- delEvento(d){T.eventos=T.eventos.filter(x=>x.id!==d.id);saveT();renderVista();},
- selMsg(d){SELMSG=d.id;renderVista();},
- responder(){const v=$('#m-r').value.trim();if(!v)return toast('#m-msg','Escribí una respuesta.');const t=T.mensajes.find(m=>m.id===SELMSG);t.resp=v;saveT();renderVista();},
- resolver(){const t=T.mensajes.find(m=>m.id===SELMSG);t.resuelto=true;saveT();renderVista();},
- derivar(){const v=$('#m-d').value;if(!v)return toast('#m-msg','Elegí a quién derivarlo.');const t=T.mensajes.find(m=>m.id===SELMSG);t.derivado=v;saveT();renderVista();},
- addActividad(){const t=$('#a-t').value.trim();if(!t)return toast('#a-msg','Poné el nombre de la actividad.');(T.esp.actividades=T.esp.actividades||[]).push({titulo:t,fecha:$('#a-f').value,cupo:$('#a-c').value,limite:$('#a-l').value,dest:$('#a-d').value});saveT();renderVista();},
- genTurnos(){const f=$('#r-f').value,h=$('#r-h').value,d=+$('#r-d').value,n=+$('#r-n').value;if(!f||!h||!d||!n)return toast('#r-msg','Completá la fecha, la hora, los minutos y la cantidad.');
-  let [H,M]=h.split(':').map(Number);const tt=[];for(let i=0;i<n;i++){tt.push(String(H).padStart(2,'0')+':'+String(M).padStart(2,'0'));M+=d;H+=Math.floor(M/60);M%=60;}T.esp.reuniones={fecha:f,dur:d,turnos:tt};saveT();renderVista();},
- addConv(){const d=$('#v-d').value.trim();if(!d)return toast('#v-msg','Contá qué pasó.');(T.esp.convivencia=T.esp.convivencia||[]).push({alumno:$('#v-a').value,tipo:$('#v-t').value,fecha:$('#v-f').value,desc:d,notificada:$('#v-n').checked});saveT();renderVista();},
- altaDoc(){const n=$('#d-n').value.trim(),m=$('#d-m').value.trim().toLowerCase();if(!n||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m))return toast('#d-msg','Poné el nombre y un mail válido.');const mat=$('#d-mat').value;(T.esp.docentes=T.esp.docentes||[]).push({nombre:n,mail:m,cursos:[...document.querySelectorAll('.d-c:checked')].map(c=>c.value),mats:mat?[{mat,curso:$('#d-mc').value}]:[]});saveT();renderVista();},
- enviarMsg(){const v=$('#n-p').value,tx=$('#n-t').value.trim();if(!v)return toast('#n-msg','Elegí a quién le escribís.');if(!tx)return toast('#n-msg','Escribí el mensaje.');const [tipo,x]=v.split('|');(T.salientes=T.salientes||[]).push(tipo==='bach'?{para:'bach',hijo:BACH[x],k:x,texto:tx}:{para:'fam',hijo:prim(ee().alumnos[+x]),texto:tx});saveT();renderVista();setTimeout(()=>toast('#n-msg','Enviado.',true),0);},
- caltab(d){CALTAB=d.v;renderVista();},
- addCal(){const f=$('#c-f').value;if(!f)return toast('#c-msg','Elegí la fecha.');(T.calEsc=T.calEsc||[]).push({nivel:$('#c-n').value,fecha:f,tipo:$('#c-t').value,motivo:$('#c-m').value.trim()});saveT();renderVista();},
- delCal(d){T.calEsc.splice(+d.i,1);saveT();renderVista();},
- guardarReglas(){const nk=NIVK[ee().k];(T.reglas=T.reglas||{})[nk]={umbral:+$('#g-u').value,justCuentan:$('#g-j').checked,tarde:+$('#g-t').value,retiro:+$('#g-r').value};saveT();renderVista();setTimeout(()=>toast('#g-msg','Reglas guardadas.',true),0);},
- juzgar(d){(T.just=T.just||{})[d.id]=d.v;saveT();renderVista();},
- cambiaPase(i,campo,v){const p=T.esp.pase=T.esp.pase||{filas:{},confirmado:false};p.filas[i]=p.filas[i]||{dest:'pasa',motivo:''};p.filas[i][campo]=v;if(campo==='dest'&&v!=='baja')p.filas[i].motivo='';p.confirmado=false;saveT();renderVista();},
- confirmarPase(){const p=T.esp.pase=T.esp.pase||{filas:{},confirmado:false};const e=ee();for(let i=0;i<e.alumnos.length;i++){const r=p.filas[i]||{dest:'pasa'};if(r.dest==='baja'&&!r.motivo)return toast('#p-msg','Falta el motivo de '+e.alumnos[i]+'.');}
-  p.confirmado=true;saveT();renderVista();},
- celda(d){const k=d.m+'|'+d.r;if(T.acc[k])delete T.acc[k];else T.acc[k]=1;T.acc_ok=false;saveT();renderVista();},
- enviarAcc(){T.acc_ok=true;saveT();renderVista();}
-};
+const A={};let DEMO=false;
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||!A[b.dataset.a])return;if(b.tagName==='A')e.preventDefault();A[b.dataset.a](b.dataset,b);});
+const ee=()=>EQUIPOS[HOSTTEAM];
 
 // ───────── Proyector: consigna + app de familias ─────────
 let HOSTKID='inicial',HOSTTEAM='inicial',FTAB='muro',LAST=null,SEGURO=false,MODE='',HVIEW='mis',INITED=false;
@@ -642,17 +413,16 @@ function renderHost(s){
  const cards=ORDEN.map(k=>{const e=EQUIPOS[k],t=s.equipos[k];const hh=t?MISIONES.filter(m=>t.done[m.id]).length:0;const ok=cur&&t&&t.done[cur.id];
   return`<div class="eqcard" style="--c1:${e.c1};--c2:${e.c2};--c3:${e.c3}"><div class="fila" style="justify-content:space-between"><h3>${esc(e.nombre)} <span style="font-size:18px;font-weight:400">· ${esc(e.curso)}</span></h3>${!t?'<span class="chip">Sin conectar</span>':cur?(ok?`<span class="chip ok">Lista ${'★'.repeat(t.stars[cur.id]||1)}</span>`:'<span class="chip warn">Trabajando</span>'):'<span class="chip ok">Conectado</span>'}</div>
   <div class="pasos">${MISIONES.map((m,i)=>`<div class="paso ${t&&t.done[m.id]?'ok':''} ${i===mn-1?'now':''}" title="${esc(m.n)}">${i+1}</div>`).join('')}</div>
-  ${cur?`<p style="margin:12px 0 0;font-size:24px;line-height:1.35">${esc(cur.cons(e))}</p>`:''}</div>`;}).join('');
- const lanza=`<div class="lanza noprint">${cur?`<div class="big">Misión ${mn} de ${MISIONES.length}: ${esc(cur.n)}</div><p style="margin:6px 0 4px;font-size:19px">${listos} de ${ORDEN.length} niveles la resolvieron${listos===ORDEN.length?'. Todos listos.':'.'}</p><div class="como">CÓMO HACERLO</div><ol>${(PASOS[cur.id]||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:`<div class="big">Cuando estén todos conectados, lanzá la primera misión</div><p style="margin:6px 0 12px;font-size:19px">Cada nivel ve la misma consigna en su pantalla, con sus propios alumnos y su curso.</p>`}
-  <div class="fila">${mn>0?`<button class="btn sec" data-a="lanzar" data-v="${mn-1}">Anterior</button>`:''}${mn<MISIONES.length?`<button class="btn" data-a="lanzar" data-v="${mn+1}">${mn===0?'Lanzar la misión 1':'Lanzar la misión '+(mn+1)}</button>`:'<span style="font-size:19px">Terminaron las ${MISIONES.length} misiones. Pasen a la ronda final.</span>'}</div></div>`;
- $('#root').innerHTML=`<div class="host"><div class="hcol"><div class="noprint"><div class="etq">Capacitación del equipo</div><h1>Un día en la app, <em>el primer día de clases</em></h1>
-  <div class="fase"><button class="btn ${fase===1&&HVIEW==='mis'?'':'sec'}" data-a="fase" data-v="1">Ronda 1: misiones</button><button class="btn ${fase===2?'':'sec'}" data-a="fase" data-v="2">Ronda final: quién ve qué</button><button class="btn ${fase===3?'':'sec'}" data-a="fase" data-v="3">Hoja de accesos</button><button class="btn ghost sm" data-a="reset">${SEGURO?'Tocá de nuevo: vuelve todo al principio':'Reiniciar todo'}</button></div></div>
-  ${fase===1&&HVIEW==='demo'?`<iframe class="demoframe" src="${esc(link)}#demo-legajos"></iframe>`:''}${fase===1&&HVIEW==='mis'?`${lanza}<div class="card" style="margin-top:8px"><div class="fila" style="justify-content:space-between"><b class="bigmsg">La app lista para el primer día</b><span class="stars" style="font-size:28px">★ ${estrellas}</span></div><div class="medidor" style="margin-top:8px"><i style="width:${hechas/tot*100}%"></i></div><p class="muted" style="margin:8px 0 0">${hechas} de ${tot} misiones entre todos los equipos. Entran desde su celular o su compu a: <b>${esc(link)}</b> y eligen su nivel.</p><div id="qr" style="width:130px;margin-top:10px"></div><p class="muted" style="margin:2px 0 0;font-size:13px">Escaneá el código para entrar.</p></div>${cards}`:''}
+  ${cur?`<p style="margin:8px 0 0;font-size:17px;line-height:1.35">${esc(cur.cons(e))}</p>`:''}</div>`;}).join('');
+ const lanza=`<div class="lanza noprint">${cur?`<div class="big">Misión ${mn} de ${MISIONES.length}: ${esc(cur.n)}</div><p style="margin:4px 0 2px;font-size:16px">${listos} de ${ORDEN.length} niveles la resolvieron${listos===ORDEN.length?'. Todos listos.':'.'}</p><div class="como">CÓMO HACERLO</div><ol>${(PASOS[cur.id]||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:`<div class="big">Cuando estén todos conectados, lanzá la primera misión</div><p style="margin:6px 0 12px;font-size:19px">Cada nivel ve la misma consigna en su pantalla, con sus propios alumnos y su curso.</p>`}
+  <div class="fila">${mn>0?`<button class="btn sec" data-a="lanzar" data-v="${mn-1}">Anterior</button>`:''}${mn<MISIONES.length?`<button class="btn" data-a="lanzar" data-v="${mn+1}">${mn===0?'Lanzar la misión 1':'Lanzar la misión '+(mn+1)}</button>`:`<span style="font-size:19px">Terminaron las ${MISIONES.length} misiones. Pasen a la ronda final.</span>`}</div></div>`;
+ $('#root').innerHTML=`<div class="host"><div class="hcol"><div class="noprint"><div class="fila" style="justify-content:space-between;align-items:baseline"><h1>Un día en la app, <em>el primer día de clases</em></h1>${fase!==1?'<button class="btn sm" data-a="fase" data-v="1">Volver a las misiones</button>':''}</div></div>
+  ${fase===1&&HVIEW==='demo'?`<iframe class="demoframe" src="${esc(link)}#demo-legajos"></iframe>`:''}${fase===1&&HVIEW==='mis'?`${lanza}<div class="eqgrid">${cards}</div>`:''}
   ${fase===2?`<div class="banner bigmsg" style="margin-top:8px">Ronda final: ¿quién ve qué?</div>${renderConsenso(s)}`:''}
-  ${fase===3?renderHoja(s):''}</div>
+  ${fase===3?renderHoja(s):''}
+  <div class="noprint discreta"><span class="muted" style="font-size:14px">Los equipos entran a <b>${esc(link.replace(/index\.html$/,"").replace(/\/?$/,"/"))}demo.html</b></span><button class="link" data-a="fase" data-v="2">Ronda final: quién ve qué</button><button class="link" data-a="fase" data-v="3">Hoja de accesos</button><button class="link" data-a="reset">${SEGURO?'Tocá de nuevo: vuelve todo al principio':'Reiniciar todo'}</button></div></div>
   <div class="hcol noprint"><div class="fila" style="justify-content:center;margin-bottom:10px">${ORDEN.map(k=>`<button class="btn ${HOSTTEAM===k?'':'sec'} sm" data-a="hteam" data-v="${k}">${esc(EQUIPOS[k].nombre)}</button>`).join('')}<button class="btn ${HOSTTEAM==='bach'?'':'sec'} sm" data-a="hteam" data-v="bach">Familia Bacher</button></div>${renderFamilia(s)}<p class="muted" style="text-align:center;margin-top:12px">${HOSTTEAM==='bach'?'Así lo ve la familia Bacher, con un hijo o hija en cada nivel.':'Así lo ve una familia de '+esc(EQUIPOS[HOSTTEAM].curso)+'.'}</p></div></div>
   <svg class="camino" viewBox="0 0 1200 70" preserveAspectRatio="none"><path d="M0 56 L1090 14 L1136 8 L1096 30 L0 70 Z" fill="#13134F"/></svg>`;
- try{const q=$('#qr');if(q&&window.qrcode){const g=qrcode(0,'M');g.addData(link);g.make();q.innerHTML=g.createSvgTag({cellSize:4,margin:2,scalable:true});}}catch(e){}
 }
 Object.assign(A,{
  ftab(d){FTAB=d.v;redraw();},
@@ -665,52 +435,8 @@ Object.assign(A,{
  imprimir(){try{window.print();}catch(e){}}
 });
 
-// ───────── Demos sueltas ─────────
-function demoSnap(){const k='primaria',e=EQUIPOS[k];const T0=seed(k);
- T0.comunicados=[{titulo:'Bienvenidos al ciclo 2027',texto:'El primer día de clases es el lunes. Ingreso a las 8:00 h por la puerta de siempre.',dest:['Todo el colegio'],confirma:true}];
- T0.eventos=[{fecha:'2027-03-01',titulo:'Inicio de clases',tipo:'Institucional',dest:'Todo el colegio'},{fecha:'2027-04-22',titulo:'Visita al museo',tipo:'Actividad',dest:e.curso}];
- T0.autorizaciones=[{titulo:'Salida didáctica al museo',limite:'2027-04-05',dest:e.curso}];
- T0.esp.actividades=[{titulo:'Taller de cocina',fecha:'2027-05-10',cupo:12,limite:'2027-05-03',dest:e.curso}];
- T0.ddjj=[e.curso];T0.boletinPub=[e.curso];T0.notas={0:['Logrado','En proceso']};T0.asis={marcas:{0:'P'},guardada:true};
- T0.mensajes=T0.mensajes.map(m=>m.id==='m1'?{...m,resp:'Sí, pueden retirarlo a las 10:30 h. Avisen en la puerta.'}:m);
- return{control:{fase:1,sesion:'d',mision:0},equipos:{[k]:T0},modo:'demo',motivo:''};}
-function renderDemoFam(){const s=LAST;HOSTTEAM='primaria';
- $('#root').innerHTML=`<div class="landing" style="text-align:center"><div class="etq">Demo · app de familias</div><h1>Así la ve <em>una familia</em></h1><p class="lead" style="margin:0 auto 14px">Toquen las pestañas de abajo para recorrerla. Es un ejemplo, con datos inventados.</p><div style="max-width:440px;margin:0 auto;text-align:left">${renderFamilia(s)}</div><p style="margin-top:18px"><button class="btn sec sm" data-a="irHash" data-v="">Volver al inicio</button></p></div>`;}
-function showDemoFam(){document.body.classList.add('demoframe-body');MODE='demofam';LAST=demoSnap();redraw();}
-function showDemoLeg(){document.body.classList.add('demoframe-body');MODE='demo';DEMO=true;TEAM='primaria';T=seed(TEAM);SES='demo';FASE=1;VISTA='inicio';MISN=0;renderTeam();}
-
-// ───────── Inicio y arranque ─────────
-function landing(){MODE='landing';
- $('#root').innerHTML=`<div class="landing"><div class="etq">Capacitación del equipo · app Iosef Caro</div><h1>Un día en la app, <em>jugado de verdad</em></h1>
- <p class="lead">Cuatro niveles, las mismas misiones: dejar la app lista para el primer día de clases. La pantalla grande lanza cada misión a todos los niveles a la vez, cada equipo la resuelve en su réplica de Legajos con alumnos inventados, y la app de familias se va armando en vivo.</p>
- <div class="modos"><button class="modo" data-a="irHash" data-v="proyector"><h3>Soy la pantalla del proyector</h3><div class="muted">Lanza las misiones a los niveles, muestra el avance y la app de familias.</div></button>
- ${ORDEN.map(k=>{const e=EQUIPOS[k];return`<button class="modo eq" style="--c1:${e.c1};--c2:${e.c2};--c3:${e.c3}" data-a="irHash" data-v="equipo-${k}"><h3>${esc(e.nombre)}</h3><div class="muted">${esc(e.curso)}</div></button>`;}).join('')}</div></div>
- <svg class="camino" viewBox="0 0 1200 70" preserveAspectRatio="none" ><path d="M0 56 L1090 14 L1136 8 L1096 30 L0 70 Z" fill="#13134F"/></svg>`;}
-Object.assign(A,{irHash(d){location.hash=d.v;}});
-function showTeam(){MODE='team';T=null;SES=null;if(LAST)onSnap(LAST);}
-function showHost(){MODE='host';document.documentElement.style.setProperty('--acc','#13134F');if(LAST)renderHost(LAST);}
-function onSnap(s){LAST=s;const es=$('#estado');if(es){es.textContent=s.modo==='nube'?'Sincronizado entre dispositivos':'Modo prueba: solo este navegador';es.title=s.motivo||'';}
- if(MODE==='host'){renderHost(s);return;}
- if(MODE!=='team')return;
- const c=s.control;const mn=c.mision||0;const mcambio=mn!==MISN;if(mcambio){MISN=mn;if(mn>0)MISOPEN=MISIONES[mn-1].id;}
- if(!T||c.sesion!==SES){SES=c.sesion;const prev=s.equipos[TEAM];FASE=c.fase||1;VERBOSE={};PISTAS={};MISN=mn;MISOPEN=mn>0?MISIONES[mn-1].id:'';
-  if(prev&&prev._ses===SES){T=prev;delete T._ses;}else{T=seed(TEAM);saveT();}
-  VISTA=FASE>=2?'final':'inicio';renderTeam();return;}
- if((c.fase||1)!==FASE){FASE=c.fase||1;VISTA=FASE>=2?'final':VISTA==='final'?'inicio':VISTA;renderTeam();return;}
- if(mcambio)renderRail();
-}
-let ARRANCO=false;
-async function start(){const h=location.hash.slice(1);
- const demo=h==='demo-legajos'||h==='demo-familia';
- if(!ARRANCO&&!demo){ARRANCO=true;$('#root').innerHTML='<div class="landing"><p class="lead">Conectando…</p></div>';await Store.init();Store.sub(onSnap);}
- DEMO=false;document.body.classList.remove('demoframe-body');
- if(h==='demo-legajos')showDemoLeg();
- else if(h==='demo-familia')showDemoFam();
- else if(!LAST&&!ARRANCO){ARRANCO=true;await Store.init();Store.sub(onSnap);if(h==='proyector')showHost();else if(h.startsWith('equipo-')&&EQUIPOS[h.slice(7)]){TEAM=h.slice(7);showTeam();}else landing();}
- else if(h==='proyector')showHost();
- else if(h.startsWith('equipo-')&&EQUIPOS[h.slice(7)]){TEAM=h.slice(7);showTeam();}
- else landing();}
-window.addEventListener('hashchange',start);
+function onSnap(s){LAST=s;const es=$('#estado');if(es){es.textContent=s.modo==='nube'?'Sincronizado entre dispositivos':'Modo prueba: solo este navegador';es.title=s.motivo||'';}renderHost(s);}
+async function start(){$('#root').innerHTML='<div class="landing"><p class="lead">Conectando…</p></div>';await Store.init();MODE='host';Store.sub(onSnap);}
 start();
 
 </script>
