@@ -245,11 +245,6 @@ const MISIONES=[
   pista:e=>'Menú Comunicaciones › Actividades e inscripciones.',
   ver:(T,e)=>{const x=T.esp.actividades;
    {if(!x||!x.length)return[false,'Todavía no creaste la actividad.'];const a=x[0];if(+a.cupo!==12)return[false,'El cupo tiene que ser de 12 lugares.'];if(a.dest!==e.curso)return[false,'La actividad es solo para tu curso.'];if(!fechaOk(a.limite))return[false,'Falta la fecha límite de inscripción.'];return[true,'Actividad lista para inscribirse.'];}}},
- {id:'reu',n:'Reunión de informes',
-  cons:e=>`Armá la reunión de entrega de informes: 6 turnos de 10 minutos para el mismo día, empezando a las 18:30 h.`,
-  pista:e=>'Menú Comunicaciones › Actividades e inscripciones › pestaña Turnos con horario.',
-  ver:(T,e)=>{const x=T.esp.reuniones;
-   {if(!x||!x.turnos||!x.turnos.length)return[false,'Todavía no generaste los turnos.'];if(x.turnos.length!==6)return[false,'Tienen que ser 6 turnos.'];if(x.turnos[0]!=='18:30')return[false,'El primer turno es a las 18:30 h.'];if(!fechaOk(x.fecha))return[false,'Falta la fecha de la reunión.'];if(+x.dur!==10)return[false,'Cada turno dura 10 minutos.'];return[true,'Turnos de informes generados.'];}}},
  {id:'con',n:'Informe de convivencia',
   cons:e=>`Registrá un informe de convivencia de ${e.alumnos[3]} (tipo apercibimiento, con descripción) y notificá a la familia.`,
   pista:e=>'Menú Secretarías › Informes y sanciones.',
@@ -289,6 +284,7 @@ const _N=[
   ver:(T,e)=>{const J=T.just||{};for(const j of e.just){if(!J[j.id])return[false,'Todavía hay pedidos sin resolver.'];}for(const j of e.just){if((J[j.id]==='aceptada')!==j.ok)return[false,'Revisá el pedido de '+j.alumno+': '+(j.ok?'trae certificado y corresponde aceptarlo.':'no justifica la falta.')];}return[true,'Pedidos resueltos. Las familias reciben la respuesta.'];}}
 ];
 MISIONES.splice(MISIONES.findIndex(m=>m.id==='asi')+1,0,..._N);
+const ORDEN_M=['sal','asi','cale','reg','jus','not','bol','cal','com','act','msg','bach','con','doc'];MISIONES.sort((a,b)=>ORDEN_M.indexOf(a.id)-ORDEN_M.indexOf(b.id));
 const BACH={inicial:'Tomás',primaria:'Julia',secv:'Gabriel',secm:'Lucía'};
 const DOCS={inicial:{n:'Daniela Perel',m:'daniela.perel@ejemplo.com',mat:'Lenguaje'},primaria:{n:'Yoel Gutman',m:'yoel.gutman@ejemplo.com',mat:'Matemática'},secv:{n:'Rina Kogan',m:'rina.kogan@ejemplo.com',mat:'Historia'},secm:{n:'Tali Wolf',m:'tali.wolf@ejemplo.com',mat:'Biología'}};
 const PASOS={
@@ -378,7 +374,7 @@ function renderFamilia(s){const BC=HOSTTEAM==='bach';const kk=BC?HOSTKID:HOSTTEA
  if(FTAB==='agenda'){body=d.evs.length?d.evs.map(x=>`<div class="fc"><b>${fmtF(x.fecha)}</b> · ${esc(x.titulo)}<div class="muted">${esc(x.tipo)}</div></div>`).join(''):vacio('La agenda está vacía.');}
  if(FTAB==='boletin'){const m=(P.asis.marcas||{})[0]||'P';const jj=(P.just||{});const jtxt=Object.keys(jj).map(id=>{const j=e.just.find(x=>x.id===id);return j&&j.alumno===e.alumnos[0]?`<div class="fc nuevo"><div class="t">Justificación ${jj[id]==='aceptada'?'aceptada':'rechazada'}</div>La falta del ${fmtF(j.fecha)} de ${esc(prim(j.alumno))} quedó ${jj[id]==='aceptada'?'justificada':'sin justificar'}.</div>`:'';}).join('');
   const asis=jtxt+(P.asis.guardada?`<div class="fc"><b>Asistencia de hoy</b><br>${esc(hijo)}: ${m==='A'?'ausente':m==='T'?'llegó tarde':'presente'}</div>`:'');
-  const n=P.notas[0];body=asis+(d.bol?`<div class="fc nuevo"><div class="t">Boletín del primer trimestre</div>${esc(hijo)}<table><tbody><tr><td>${esc(e.cols[0])}</td><td><b>${esc(n?n[0]:'—')}</b></td></tr><tr><td>${esc(e.cols[1])}</td><td><b>${esc(n?n[1]:'—')}</b></td></tr></tbody></table><div style="margin-top:8px"><span class="chip">Descargar PDF</span></div></div>`:`<div class="fc"><b>Boletines</b><br><span class="muted">Todavía no hay boletines publicados.</span></div>`);}
+  const n=P.notas[0]||(e.notas&&e.notas[0])||['Logrado','Logrado'];body=asis+(d.bol?`<div class="fc nuevo"><div class="t">Boletín del primer trimestre</div>${esc(hijo)}<table><tbody><tr><td>${esc(e.cols[0])}</td><td><b>${esc(n?n[0]:'—')}</b></td></tr><tr><td>${esc(e.cols[1])}</td><td><b>${esc(n?n[1]:'—')}</b></td></tr></tbody></table><div style="margin-top:8px"><span class="chip">Descargar PDF</span></div></div>`:`<div class="fc"><b>Boletines</b><br><span class="muted">Todavía no hay boletines publicados.</span></div>`);}
  if(FTAB==='mensajes'&&BC){const sb=salBach(kk);body=sb.length?sb.map(x=>`<div class="fc nuevo"><div class="t">Mensaje del colegio</div>${esc(x.texto)}<div class="muted" style="margin-top:6px">Sobre ${esc(BACH[kk])} · ${esc(e.curso)}</div></div>`).join(''):vacio('Todavía no hay mensajes del colegio para '+esc(BACH[kk])+'.');}
  if(FTAB==='mensajes'&&!BC){body=e.mensajes.map(m=>{const t=P.mensajes.find(x=>x.id===m.id)||{};return`<div class="fc"><b>${esc(m.de)}</b><br>${esc(m.texto)}${t.resp?`<div style="margin-top:8px;background:var(--lav);border-radius:10px;padding:8px"><b>Colegio:</b> ${esc(t.resp)}</div>`:''}${t.derivado?`<div class="muted" style="margin-top:6px">Tu consulta pasó al equipo que corresponde.</div>`:''}${!t.resp&&!t.derivado?'<div class="muted" style="margin-top:6px">Esperando respuesta…</div>':''}</div>`;}).join('');}
  if(FTAB==='mas'){const cv=(P.esp.convivencia||[]).filter(r=>r.notificada);const pase=P.esp.pase&&P.esp.pase.confirmado?P.esp.pase.filas[0]||{dest:'pasa'}:null;const r=P.esp.reuniones;
@@ -435,7 +431,9 @@ Object.assign(A,{
  imprimir(){try{window.print();}catch(e){}}
 });
 
-function onSnap(s){LAST=s;const es=$('#estado');if(es){es.textContent=s.modo==='nube'?'Sincronizado entre dispositivos':'Modo prueba: solo este navegador';es.title=s.motivo||'';}renderHost(s);}
+let PREVSIG=null;const sigT=t=>t?[(t.eventos||[]).length,(t.comunicados||[]).length,(t.autorizaciones||[]).length,(t.boletinPub||[]).length,((t.esp||{}).actividades||[]).length]:[0,0,0,0,0];
+const TABSIG=['agenda','muro','muro','boletin','agenda'];
+function onSnap(s){if(PREVSIG&&(s.control.fase||1)===1){for(const k of ORDEN){const a=PREVSIG[k]||[0,0,0,0,0],b=sigT(s.equipos[k]);for(let i=0;i<5;i++)if(b[i]>a[i]){HOSTTEAM=k;FTAB=TABSIG[i];}}}PREVSIG={};ORDEN.forEach(k=>PREVSIG[k]=sigT(s.equipos[k]));LAST=s;const es=$('#estado');if(es){es.textContent=s.modo==='nube'?'Sincronizado entre dispositivos':'Modo prueba: solo este navegador';es.title=s.motivo||'';}renderHost(s);}
 async function start(){$('#root').innerHTML='<div class="landing"><p class="lead">Conectando…</p></div>';await Store.init();MODE='host';Store.sub(onSnap);}
 start();
 
