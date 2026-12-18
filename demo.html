@@ -20113,7 +20113,7 @@ const NOTAS_TXT=e=>Object.entries(e.notas).map(([i,v])=>`${e.alumnos[i]}: ${v.jo
 // ───────── Misiones ─────────
 const MISIONES=[
  {id:'cal',n:'Calendario',
-  cons:e=>`Cargá en la agenda de la app de familias cuatro cosas de 2027: un feriado y una fecha judía, que van para todo el colegio; el inicio de clases de ${e.nivel}, que va solo para tu nivel; y una actividad de ${e.tema}, que va solo para ${e.curso}.`,
+  cons:e=>`Cargá en la agenda de la app de familias cuatro cosas de 2027: un feriado, una fecha judía y el inicio de clases de ${e.nivel}, los tres para todo tu nivel («elegir todo el nivel»); y una actividad de ${e.tema}, que va solo para ${e.curso}.`,
   pista:e=>'Menú Comunicaciones › pestaña Agenda › «+ Nuevo evento». Fijate bien a quién le llega cada fecha.',
   ver:(T,e)=>{const need=[['Feriado','Todo el colegio'],['Fecha judía','Todo el colegio'],['Inicio de clases',e.nivel],['Actividad',e.curso]];
    for(const [t,d] of need){const ev=T.eventos.find(x=>x.tipo===t);if(!ev)return[false,`Todavía falta cargar: ${t.toLowerCase()}.`];
@@ -20324,6 +20324,7 @@ window.__INICIAR=()=>window.__demo.iniciarSesion({uid:'demo',email:window.__DOC?
 <script>
 (function(){const S=window.__S;const C=window.CAPA;const TSn=window.__demo.TS;const BZ={inicial:'inicial',primaria:'primario',secv:'secundario_m',secm:'secundario_f'};
  const alu=Object.keys(S).filter(p=>/^alumnos\/[^\/]+$/.test(p)).sort((x,y)=>+x.slice(9)-+y.slice(9));
+ S['configuracion/cursosPublicos']={actualizadoEn:new Date().toISOString(),cursos:[['inicial','Sala de 3 Roja'],['inicial','Sala de 4 Verde'],['inicial','Sala de 5 Azul'],['primario','1.° grado A'],['primario','2.° grado A'],['primario','3.° grado A'],['primario','4.° grado A'],['primario','5.° grado A'],['primario','6.° grado A'],['secundario','1.° año varones'],['secundario','2.° año varones'],['secundario','3.° año varones'],['secundario','1.° año mujeres'],['secundario','2.° año mujeres'],['secundario','3.° año mujeres']].map(x=>({nivel:x[0],seccion:x[1]}))};
  Object.keys(S).filter(p=>p.startsWith('app_justificaciones/')).forEach(p=>delete S[p]);
  C.ORDEN.forEach(k=>{const e=C.EQUIPOS[k];
   const ps=alu.filter(p=>S[p].seccion===e.curso&&(S[p].nombre||'').indexOf('Bacher')!==0).slice(0,8);
@@ -20348,7 +20349,7 @@ const cambios=pref=>Object.keys(S).filter(p=>(p===pref||p.startsWith(pref+'/'))&
 const huboCambio=id=>(COLS[id]||[]).some(c=>cambios(c).length>0);
 // lo que ve la familia en la pantalla grande cuando un nivel termina una misión
 const efecto=(id,T,e)=>{const dc='Todo el colegio';
- if(id==='cal')T.eventos=[{id:'e1',titulo:'Feriado',fecha:'2027-05-25',tipo:'Feriado',dest:dc},{id:'e2',titulo:'Fecha judía',fecha:'2027-10-04',tipo:'Fecha judía',dest:dc},{id:'e3',titulo:'Inicio de clases',fecha:'2027-03-01',tipo:'Inicio de clases',dest:e.nivel},{id:'e4',titulo:'Actividad: '+e.tema,fecha:'2027-04-14',tipo:'Actividad',dest:e.curso}];
+ if(id==='cal')T.eventos=[{id:'e1',titulo:'Feriado',fecha:'2027-05-25',tipo:'Feriado',dest:e.nivel},{id:'e2',titulo:'Fecha judía',fecha:'2027-10-04',tipo:'Fecha judía',dest:e.nivel},{id:'e3',titulo:'Inicio de clases',fecha:'2027-03-01',tipo:'Inicio de clases',dest:e.nivel},{id:'e4',titulo:'Actividad: '+e.tema,fecha:'2027-04-14',tipo:'Actividad',dest:e.curso}];
  if(id==='com'){T.comunicados=[{titulo:'Bienvenidos al ciclo 2027',texto:'Les damos la bienvenida a un nuevo año.',dest:[e.curso]}];T.autorizaciones=[{titulo:'Salida educativa',texto:'Autorizo a mi hijo/a a participar.',dest:e.curso}];}
  if(id==='cale')T.calEsc=[{fecha:'2027-05-20',tipo:'sin',motivo:'Sin clases',nivel:require_nivk(e)},{fecha:'2027-05-25',tipo:'medio',motivo:'Medio día',nivel:require_nivk(e)}];
  if(id==='act')(T.esp.actividades=T.esp.actividades||[]).push({titulo:'Taller de cocina',fecha:'2027-04-20',cupo:'12',limite:'2027-04-10',dest:e.curso});
