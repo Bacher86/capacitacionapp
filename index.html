@@ -190,7 +190,7 @@ const NOTAS_TXT=e=>Object.entries(e.notas).map(([i,v])=>`${e.alumnos[i]}: ${v.jo
 // ───────── Misiones ─────────
 const MISIONES=[
  {id:'cal',n:'Calendario',
-  cons:e=>`Cargá en la agenda de la app de familias cuatro cosas de 2027: un feriado y una fecha judía, que van para todo el colegio; el inicio de clases de ${e.nivel}, que va solo para tu nivel; y una actividad de ${e.tema}, que va solo para ${e.curso}.`,
+  cons:e=>`Cargá en la agenda de la app de familias cuatro cosas de 2027: un feriado, una fecha judía y el inicio de clases de ${e.nivel}, los tres para todo tu nivel («elegir todo el nivel»); y una actividad de ${e.tema}, que va solo para ${e.curso}.`,
   pista:e=>'Menú Comunicaciones › pestaña Agenda › «+ Nuevo evento». Fijate bien a quién le llega cada fecha.',
   ver:(T,e)=>{const need=[['Feriado','Todo el colegio'],['Fecha judía','Todo el colegio'],['Inicio de clases',e.nivel],['Actividad',e.curso]];
    for(const [t,d] of need){const ev=T.eventos.find(x=>x.tipo===t);if(!ev)return[false,`Todavía falta cargar: ${t.toLowerCase()}.`];
