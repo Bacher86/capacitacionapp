@@ -20447,9 +20447,10 @@ function css(){if(document.getElementById('capa-css'))return;const st=document.c
 // lo que se carga de verdad en la demo se refleja en la app de familias de la pantalla grande
 let ULT='';
 function espejo(){if(!T)return;const e=EQUIPOS[TEAM];const nuevos=pref=>Object.keys(S).filter(p=>p.startsWith(pref+'/')&&p.split('/').length===2&&JSON.stringify(S[p])!==JSON.stringify(base[p])).map(p=>({id:p.split('/')[1],...S[p]}));
- const evs=[];nuevos('eventos').forEach(x=>{const cs=(x.cursos&&x.cursos.length)?x.cursos:['Todo el colegio'];cs.forEach(c=>evs.push({id:x.id+c,titulo:x.titulo,fecha:x.fecha,tipo:x.tipo||'Acto',dest:c}));});
- const coms=nuevos('comunicados').filter(x=>x.estado!=='borrador').map(x=>({titulo:x.titulo,texto:x.texto||'',dest:(x.cursos&&x.cursos.length)?x.cursos:['Todo el colegio']}));
- const auts=nuevos('app_pedidos_firma').map(x=>({titulo:x.titulo||'Autorización',texto:x.texto||'',dest:(x.cursos&&x.cursos[0])||(x.cursosLista&&x.cursosLista[0])||'Todo el colegio'}));
+ const evs=[];nuevos('eventos').forEach(x=>{const cs=(x.cursos&&x.cursos.length)?x.cursos.map(c=>c==='TODOS'?'Todo el colegio':c):['Todo el colegio'];cs.forEach(c=>evs.push({id:x.id+c,titulo:x.titulo,fecha:x.fecha,tipo:x.tipo||'Acto',dest:c}));});
+ const coms=nuevos('comunicados').filter(x=>x.estado!=='borrador').map(x=>({titulo:x.titulo,texto:x.texto||'',dest:(x.cursos&&x.cursos.length)?x.cursos.map(c=>c==='TODOS'?'Todo el colegio':c):['Todo el colegio']}));
+ const dst=x=>(x.cursos&&x.cursos.length)?x.cursos.map(c=>c==='TODOS'?'Todo el colegio':c):['Todo el colegio'];
+ const auts=[];nuevos('app_pedidos_firma').filter(x=>x.estado!=='borrador'&&x.estado!=='cerrada').forEach(x=>dst(x).forEach(c=>auts.push({id:x.id+c,titulo:x.titulo||'Autorización',texto:x.texto||'',limite:x.fechaLimite||'',dest:c})));
  const acts=nuevos('actividadesComunidad').map(x=>({titulo:x.nombre||x.titulo||'Actividad',fecha:x.fecha||'',cupo:x.cupo||'',limite:x.limite||'',dest:(x.cursosLista&&x.cursosLista[0])||((x.niveles&&x.niveles[0])?e.nivel:'Todo el colegio')}));
  const pubs=nuevos('publicaciones').filter(x=>x.publicado===true&&x.curso===e.curso);const sig=JSON.stringify([evs,coms,auts,acts,pubs.length]);if(sig===ULT)return;ULT=sig;
  if(evs.length)T.eventos=evs;if(coms.length)T.comunicados=coms;if(auts.length)T.autorizaciones=auts;if(acts.length){T.esp=T.esp||{};T.esp.actividades=acts;}T.boletinPub=pubs.length?[e.curso]:[];save();}
