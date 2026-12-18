@@ -160,7 +160,7 @@ const EQUIPOS={
  inicial:{k:'inicial',nombre:'Nivel inicial',nivel:'Nivel inicial',curso:'Sala de 5 Azul',sig:'1.° grado A',c1:'#F28C28',c2:'#FFF4E7',c3:'#AB5313',
   alumnos:['Noa Berman','Iair Katz','Mía Rosen','Gael Fridman','Lia Sasson','Teo Mizrahi','Abril Dayan','Ben Salem'],
   tema:'una visita a la granja',ausentes:[1,4],tarde:[6],
-  notas:{0:['Logrado','En proceso'],2:['Logrado','Logrado'],3:['En proceso','Logrado'],5:['Logrado','En proceso']},cols:['Juego y exploración','Lenguaje'],opc:['Logrado','En proceso','Recién empieza']},
+  notas:{0:['Destacado','En proceso'],2:['Destacado','Destacado'],3:['En proceso','Destacado'],5:['Destacado','En proceso']},cols:['Juego y exploración','Lenguaje'],opc:['Destacado','Avanzado','Alcanzado','En proceso']},
  primaria:{k:'primaria',nombre:'Primaria',nivel:'Primaria',curso:'4.° grado A',sig:'5.° grado A',c1:'#8DB92A',c2:'#F1F7E4',c3:'#506E18',
   alumnos:['Dana Levy','Uri Gold','Emma Barg','Nico Stern','Yael Weiss','Lola Adler','Santi Roth','Maia Klein'],
   tema:'una visita al museo',ausentes:[0,5],tarde:[3],
@@ -222,8 +222,8 @@ const MISIONES=[
    for(let i=0;i<e.alumnos.length;i++){const esp=e.ausentes.includes(i)?'A':e.tarde.includes(i)?'T':'P';if((T.asis.marcas[i]||'P')!==esp)return[false,'Hay una marca que no coincide con lo que pasó hoy. Revisala.'];}
    return[true,'Asistencia guardada.'];}},
  {id:'not',n:'Notas',
-  cons:e=>`Cargá ${e.opc?'el informe de sala':'las notas del trimestre'} de ${e.curso}: ${NOTAS_TXT(e)}. (Columnas: ${e.cols.join(' y ')}.)`,
-  pista:e=>'Menú Académico › Notas. Cada fila es un alumno, cada columna una materia.',
+  cons:e=>e.opc?`Cargá el informe de sala de ${e.curso}, «Por ítems», en el 1.° bimestre. Evaluá el primer ítem de ${e.cols[0]} y el primer ítem de ${e.cols[1]}: ${NOTAS_TXT(e)}.`:`Cargá las notas del 1.° bimestre de ${e.curso}, una materia por vez. Primero ${e.cols[0]} y después ${e.cols[1]}: ${NOTAS_TXT(e)}.`,
+  pista:e=>e.opc?'Menú Académico › Notas. Elegí el nivel y el curso, tocá «Por ítems» y elegí la materia. Cada ítem es una fila; el valor se elige en la columna de cada alumno.':'Menú Académico › Notas. Elegí el nivel y el curso: aparece la planilla de una materia con una columna por bimestre. Cambiá de materia para cargar la otra.',
   ver:(T,e)=>{for(const [i,v] of Object.entries(e.notas)){const g=T.notas[i]||[];if(String(g[0]||'')!==String(v[0])||String(g[1]||'')!==String(v[1]))return[false,`Revisá lo cargado para ${e.alumnos[i]}.`];}
    return[true,'Notas cargadas.'];}},
  {id:'bol',n:'Boletín',
@@ -374,7 +374,7 @@ function renderFamilia(s){const BC=HOSTTEAM==='bach';const kk=BC?HOSTKID:HOSTTEA
  if(FTAB==='agenda'){body=d.evs.length?d.evs.map(x=>`<div class="fc"><b>${fmtF(x.fecha)}</b> · ${esc(x.titulo)}<div class="muted">${esc(x.tipo)}</div></div>`).join(''):vacio('La agenda está vacía.');}
  if(FTAB==='boletin'){const m=(P.asis.marcas||{})[0]||'P';const jj=(P.just||{});const jtxt=Object.keys(jj).map(id=>{const j=e.just.find(x=>x.id===id);return j&&j.alumno===e.alumnos[0]?`<div class="fc nuevo"><div class="t">Justificación ${jj[id]==='aceptada'?'aceptada':'rechazada'}</div>La falta del ${fmtF(j.fecha)} de ${esc(prim(j.alumno))} quedó ${jj[id]==='aceptada'?'justificada':'sin justificar'}.</div>`:'';}).join('');
   const asis=jtxt+(P.asis.guardada?`<div class="fc"><b>Asistencia de hoy</b><br>${esc(hijo)}: ${m==='A'?'ausente':m==='T'?'llegó tarde':'presente'}</div>`:'');
-  const n=P.notas[0]||(e.notas&&e.notas[0])||['Logrado','Logrado'];body=asis+(d.bol?`<div class="fc nuevo"><div class="t">Boletín del primer trimestre</div>${esc(hijo)}<table><tbody><tr><td>${esc(e.cols[0])}</td><td><b>${esc(n?n[0]:'—')}</b></td></tr><tr><td>${esc(e.cols[1])}</td><td><b>${esc(n?n[1]:'—')}</b></td></tr></tbody></table><div style="margin-top:8px"><span class="chip">Descargar PDF</span></div></div>`:`<div class="fc"><b>Boletines</b><br><span class="muted">Todavía no hay boletines publicados.</span></div>`);}
+  const n=P.notas[0]||(e.notas&&e.notas[0])||['Destacado','Destacado'];body=asis+(d.bol?`<div class="fc nuevo"><div class="t">Boletín del primer trimestre</div>${esc(hijo)}<table><tbody><tr><td>${esc(e.cols[0])}</td><td><b>${esc(n?n[0]:'—')}</b></td></tr><tr><td>${esc(e.cols[1])}</td><td><b>${esc(n?n[1]:'—')}</b></td></tr></tbody></table><div style="margin-top:8px"><span class="chip">Descargar PDF</span></div></div>`:`<div class="fc"><b>Boletines</b><br><span class="muted">Todavía no hay boletines publicados.</span></div>`);}
  if(FTAB==='mensajes'&&BC){const sb=salBach(kk);body=sb.length?sb.map(x=>`<div class="fc nuevo"><div class="t">Mensaje del colegio</div>${esc(x.texto)}<div class="muted" style="margin-top:6px">Sobre ${esc(BACH[kk])} · ${esc(e.curso)}</div></div>`).join(''):vacio('Todavía no hay mensajes del colegio para '+esc(BACH[kk])+'.');}
  if(FTAB==='mensajes'&&!BC){body=e.mensajes.map(m=>{const t=P.mensajes.find(x=>x.id===m.id)||{};return`<div class="fc"><b>${esc(m.de)}</b><br>${esc(m.texto)}${t.resp?`<div style="margin-top:8px;background:var(--lav);border-radius:10px;padding:8px"><b>Colegio:</b> ${esc(t.resp)}</div>`:''}${t.derivado?`<div class="muted" style="margin-top:6px">Tu consulta pasó al equipo que corresponde.</div>`:''}${!t.resp&&!t.derivado?'<div class="muted" style="margin-top:6px">Esperando respuesta…</div>':''}</div>`;}).join('');}
  if(FTAB==='mas'){const cv=(P.esp.convivencia||[]).filter(r=>r.notificada);const pase=P.esp.pase&&P.esp.pase.confirmado?P.esp.pase.filas[0]||{dest:'pasa'}:null;const r=P.esp.reuniones;
