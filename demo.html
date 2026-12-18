@@ -20148,7 +20148,7 @@ const EQUIPOS={
  inicial:{k:'inicial',nombre:'Nivel inicial',nivel:'Nivel inicial',curso:'Sala de 5 Azul',sig:'1.° grado A',c1:'#F28C28',c2:'#FFF4E7',c3:'#AB5313',
   alumnos:['Noa Berman','Iair Katz','Mía Rosen','Gael Fridman','Lia Sasson','Teo Mizrahi','Abril Dayan','Ben Salem'],
   tema:'una visita a la granja',ausentes:[1,4],tarde:[6],
-  notas:{0:['Logrado','En proceso'],2:['Logrado','Logrado'],3:['En proceso','Logrado'],5:['Logrado','En proceso']},cols:['Juego y exploración','Lenguaje'],opc:['Logrado','En proceso','Recién empieza']},
+  notas:{0:['Destacado','En proceso'],2:['Destacado','Destacado'],3:['En proceso','Destacado'],5:['Destacado','En proceso']},cols:['Juego y exploración','Lenguaje'],opc:['Destacado','Avanzado','Alcanzado','En proceso']},
  primaria:{k:'primaria',nombre:'Primaria',nivel:'Primaria',curso:'4.° grado A',sig:'5.° grado A',c1:'#8DB92A',c2:'#F1F7E4',c3:'#506E18',
   alumnos:['Dana Levy','Uri Gold','Emma Barg','Nico Stern','Yael Weiss','Lola Adler','Santi Roth','Maia Klein'],
   tema:'una visita al museo',ausentes:[0,5],tarde:[3],
@@ -20210,8 +20210,8 @@ const MISIONES=[
    for(let i=0;i<e.alumnos.length;i++){const esp=e.ausentes.includes(i)?'A':e.tarde.includes(i)?'T':'P';if((T.asis.marcas[i]||'P')!==esp)return[false,'Hay una marca que no coincide con lo que pasó hoy. Revisala.'];}
    return[true,'Asistencia guardada.'];}},
  {id:'not',n:'Notas',
-  cons:e=>`Cargá ${e.opc?'el informe de sala':'las notas del trimestre'} de ${e.curso}: ${NOTAS_TXT(e)}. (Columnas: ${e.cols.join(' y ')}.)`,
-  pista:e=>'Menú Académico › Notas. Cada fila es un alumno, cada columna una materia.',
+  cons:e=>e.opc?`Cargá el informe de sala de ${e.curso}, «Por ítems», en el 1.° bimestre. Evaluá el primer ítem de ${e.cols[0]} y el primer ítem de ${e.cols[1]}: ${NOTAS_TXT(e)}.`:`Cargá las notas del 1.° bimestre de ${e.curso}, una materia por vez. Primero ${e.cols[0]} y después ${e.cols[1]}: ${NOTAS_TXT(e)}.`,
+  pista:e=>e.opc?'Menú Académico › Notas. Elegí el nivel y el curso, tocá «Por ítems» y elegí la materia. Cada ítem es una fila; el valor se elige en la columna de cada alumno.':'Menú Académico › Notas. Elegí el nivel y el curso: aparece la planilla de una materia con una columna por bimestre. Cambiá de materia para cargar la otra.',
   ver:(T,e)=>{for(const [i,v] of Object.entries(e.notas)){const g=T.notas[i]||[];if(String(g[0]||'')!==String(v[0])||String(g[1]||'')!==String(v[1]))return[false,`Revisá lo cargado para ${e.alumnos[i]}.`];}
    return[true,'Notas cargadas.'];}},
  {id:'bol',n:'Boletín',
@@ -20385,6 +20385,8 @@ window.__INICIAR=()=>window.__demo.iniciarSesion({uid:'demo',email:window.__DOC?
 <script>
 (function(){const S=window.__S;const C=window.CAPA;const TSn=window.__demo.TS;const BZ={inicial:'inicial',primaria:'primario',secv:'secundario_m',secm:'secundario_f'};
  const alu=Object.keys(S).filter(p=>/^alumnos\/[^\/]+$/.test(p)).sort((x,y)=>+x.slice(9)-+y.slice(9));
+ S['materias/m1']={nombre:'Prácticas del lenguaje',nivel:'primario'};S['materias/m6']={nombre:'Literatura',nivel:'secundario'};
+ [['m7','Participa en los juegos con sus compañeros'],['m7','Explora materiales y objetos con curiosidad'],['m8','Expresa lo que necesita con palabras'],['m8','Escucha y comprende consignas simples']].forEach((x,i)=>{S['itemsEvaluacion/it'+i]={materiaId:x[0],texto:x[1],creadoEn:new Date(2026,2,1,0,0,i).toISOString()};});
  S['configuracion/cursosPublicos']={actualizadoEn:new Date().toISOString(),cursos:[['inicial','Sala de 3 Roja'],['inicial','Sala de 4 Verde'],['inicial','Sala de 5 Azul'],['primario','1.° grado A'],['primario','2.° grado A'],['primario','3.° grado A'],['primario','4.° grado A'],['primario','5.° grado A'],['primario','6.° grado A'],['secundario','1.° año varones'],['secundario','2.° año varones'],['secundario','3.° año varones'],['secundario','1.° año mujeres'],['secundario','2.° año mujeres'],['secundario','3.° año mujeres']].map(x=>({nivel:x[0],seccion:x[1]}))};
  C.ORDEN.forEach(k=>['2026-b1','2026-b2','2026-b3','2026-b4'].forEach(sl=>{S['revisiones_notas/rv_'+k+sl]={slug:sl,curso:C.EQUIPOS[k].curso,ciclo:'2026',aprobado:true};}));
  Object.keys(S).filter(p=>p.startsWith('app_justificaciones/')).forEach(p=>delete S[p]);
