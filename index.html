@@ -122,7 +122,7 @@ th{font-size:12px;color:var(--mid);text-transform:uppercase;letter-spacing:.05em
 .ph-top b{font-family:'Frank Ruhl Libre',serif;font-size:20px;font-weight:500}
 .ph-body{height:calc(100vh - 330px);min-height:420px;overflow:auto;background:#f6f3ec;padding:12px}
 .ph-nav{display:flex;border-top:1px solid #e3dfd3;background:#fff}
-.ph-nav button{flex:1;border:0;background:transparent;padding:10px 2px;font-size:12px;font-weight:700;color:#8a8aa6}
+.ph-nav button{flex:1;border:0;background:transparent;padding:10px 0;font-size:11px;white-space:nowrap;font-weight:700;color:#8a8aa6}
 .ph-nav button.on{color:var(--azul);box-shadow:inset 0 3px 0 var(--azul)}
 .fc{background:#fff;border-radius:14px;padding:12px 13px;margin-bottom:10px;box-shadow:0 1px 0 #e3dfd3;font-size:14.5px}
 .fc b{color:var(--azul)}
@@ -379,13 +379,13 @@ function renderFamilia(s){const BC=HOSTTEAM==='bach';const kk=BC?HOSTKID:HOSTTEA
  if(FTAB==='mensajes'&&!BC){body=e.mensajes.map(m=>{const t=P.mensajes.find(x=>x.id===m.id)||{};return`<div class="fc"><b>${esc(m.de)}</b><br>${esc(m.texto)}${t.resp?`<div style="margin-top:8px;background:var(--lav);border-radius:10px;padding:8px"><b>Colegio:</b> ${esc(t.resp)}</div>`:''}${t.derivado?`<div class="muted" style="margin-top:6px">Tu consulta pasó al equipo que corresponde.</div>`:''}${!t.resp&&!t.derivado?'<div class="muted" style="margin-top:6px">Esperando respuesta…</div>':''}</div>`;}).join('');}
  if(FTAB==='mas'){const cv=(P.esp.convivencia||[]).filter(r=>r.notificada);const pase=P.esp.pase&&P.esp.pase.confirmado?P.esp.pase.filas[0]||{dest:'pasa'}:null;const r=P.esp.reuniones;
   body=(d.ddjj?`<div class="fc nuevo"><div class="t">Declaración jurada de salud</div>Hay que completarla y firmarla desde la app.<div style="margin-top:8px"><span class="chip">Completarla en la app</span></div></div>`:'')
-   +d.auts.map(a=>`<div class="fc nuevo"><div class="t">${esc(a.titulo)}</div>Autorización. Responder antes del ${fmtF(a.limite)}.<div style="margin-top:8px"><span class="chip">Autorizo</span> <span class="chip">No autorizo</span></div></div>`).join('')
+   +d.auts.map(a=>`<div class="fc nuevo"><div class="t">${esc(a.titulo)}</div>${esc(a.texto||'Autorización.')}${fmtF(a.limite)?` Responder antes del ${fmtF(a.limite)}.`:''}<div style="margin-top:8px"><span class="chip">Autorizo</span> <span class="chip">No autorizo</span></div></div>`).join('')
    +d.acts.map(a=>`<div class="fc nuevo"><div class="t">${esc(a.titulo)}</div>Quedan ${esc(a.cupo)} lugares. Inscripción hasta el ${fmtF(a.limite)}.<div style="margin-top:8px"><span class="chip">Inscribirme</span></div></div>`).join('')
    +(r&&r.turnos?`<div class="fc nuevo"><div class="t">Entrega de informes</div>${fmtF(r.fecha)}: elegí tu turno.<div class="fila" style="margin-top:8px">${r.turnos.map(t=>`<span class="chip">${t} h</span>`).join('')}</div></div>`:'')
    +cv.map(x=>`<div class="fc nuevo"><div class="t">Comunicación de convivencia</div>El colegio registró una comunicación sobre ${esc(x.alumno)}. Pasá por secretaría para conversarla.</div>`).join('')
    +(pase?`<div class="fc nuevo"><div class="t">Ciclo 2027</div>${esc(hijo)}: ${pase.dest==='pasa'?'pasa a '+esc(e.sig):pase.dest==='queda'?'sigue en '+esc(e.curso):pase.dest==='pend'?'queda pendiente de aprobación':'ya no figura como alumno/a del colegio'}.</div>`:'');
   if(!body)body=vacio('No hay nada para firmar ni responder.');}
- const tabs=[['muro','Muro'],['agenda','Agenda'],['boletin','Boletín'],['mensajes','Mensajes'],['mas','Más']];
+ const tabs=[['muro','Muro'],['agenda','Agenda'],['boletin','Boletín'],['mensajes','Mensajes'],['mas','Autorizaciones']];
  return`<div class="phone"><div class="ph-top"><div style="font-size:12px;opacity:.75">App de familias · ${esc(e.curso)}</div><b>${BC?'Familia Bacher':'Familia de '+esc(prim(hijo))}</b>${BC?`<div class="fila" style="gap:6px;margin-top:8px;flex-wrap:nowrap">${ORDEN.map(k=>{const n=salBach(k).length;return`<button class="chiphijo ${k===HOSTKID?'on':''}" data-a="hkid" data-v="${k}">${esc(BACH[k])}${n?'<i class=\"dot\"></i>':''}</button>`;}).join('')}</div>`:''}</div><div class="ph-body">${body}</div><div class="ph-nav">${tabs.map(([k,l])=>`<button class="${FTAB===k?'on':''}" data-a="ftab" data-v="${k}">${l}</button>`).join('')}</div></div>`;}
 
 function consenso(s){const env=ORDEN.filter(k=>s.equipos[k]&&s.equipos[k].acc_ok);const n={};MODS.forEach((m,mi)=>ROLES.forEach(r=>{n[mi+'|'+r]=env.filter(k=>s.equipos[k].acc[mi+'|'+r]).length;}));return{env,n};}
@@ -432,7 +432,7 @@ Object.assign(A,{
 });
 
 let PREVSIG=null;const sigT=t=>t?[(t.eventos||[]).length,(t.comunicados||[]).length,(t.autorizaciones||[]).length,(t.boletinPub||[]).length,((t.esp||{}).actividades||[]).length]:[0,0,0,0,0];
-const TABSIG=['agenda','muro','muro','boletin','agenda'];
+const TABSIG=['agenda','muro','mas','boletin','mas'];
 function onSnap(s){if(PREVSIG&&(s.control.fase||1)===1){for(const k of ORDEN){const a=PREVSIG[k]||[0,0,0,0,0],b=sigT(s.equipos[k]);for(let i=0;i<5;i++)if(b[i]>a[i]){HOSTTEAM=k;FTAB=TABSIG[i];}}}PREVSIG={};ORDEN.forEach(k=>PREVSIG[k]=sigT(s.equipos[k]));LAST=s;const es=$('#estado');if(es){es.textContent=s.modo==='nube'?'Sincronizado entre dispositivos':'Modo prueba: solo este navegador';es.title=s.motivo||'';}renderHost(s);}
 async function start(){$('#root').innerHTML='<div class="landing"><p class="lead">Conectando…</p></div>';await Store.init();MODE='host';Store.sub(onSnap);}
 start();
