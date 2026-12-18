@@ -7895,6 +7895,7 @@ async function accesoPintar(todos) {
 }
 
 // Reenvío del acceso en tandas (para no pasarse del límite de mails por hora de la casilla)
+let ACC_SOLO_FAM = true;
 async function colaAccesoPintar(box, todos) {
   let cont = document.getElementById("acc-cola");
   if (!cont) { cont = document.createElement("div"); cont.id = "acc-cola"; box.appendChild(cont); }
@@ -7911,6 +7912,7 @@ async function colaAccesoPintar(box, todos) {
   todos.filter((e) => e.estado === "procesado" && e.bienvenidaEnviada).forEach((e) => {
     const ids = Object.values(e.procesados || {}).filter((x) => x && x.alumnoId && (x.accion === "alta" || x.accion === "actualizado")).map((x) => x.alumnoId);
     const c1 = e.contacto1 || {}, c2 = e.contacto2 || {};
+    if (ACC_SOLO_FAM !== false && [e.emailContacto, c1.email, c2.email].some((m) => { const u = usuarios.get(String(m || "").trim().toLowerCase()); return u && u.ultimaConexion; })) return;
     [[e.emailContacto, [c1.nombre, c1.apellido].filter(Boolean).join(" ")], [c2.email, c2.nombre]].forEach(([m, n]) => {
       const mm = String(m || "").trim().toLowerCase(); if (!valido(mm)) return;
       const u = usuarios.get(mm); if (u && u.ultimaConexion) return;
@@ -7921,6 +7923,7 @@ async function colaAccesoPintar(box, todos) {
   // También las familias cargadas por importación o por Secretaría (sin pasar por el formulario): mails del legajo de cada alumno activo
   alumnosAct.forEach((a) => {
     const c1 = a.contacto1 || {}, c2 = a.contacto2 || {};
+    if (ACC_SOLO_FAM !== false && [a.emailContacto, c1.email, c2.email].some((m) => { const u = usuarios.get(String(m || "").trim().toLowerCase()); return u && u.ultimaConexion; })) return;
     [[a.emailContacto, [c1.nombre, c1.apellido].filter(Boolean).join(" ")], [c1.email, [c1.nombre, c1.apellido].filter(Boolean).join(" ")], [c2.email, [c2.nombre, c2.apellido].filter(Boolean).join(" ")]].forEach(([m, n]) => {
       const mm = String(m || "").trim().toLowerCase(); if (!valido(mm)) return;
       const u = usuarios.get(mm); if (u && u.ultimaConexion) return;
@@ -7935,28 +7938,30 @@ async function colaAccesoPintar(box, todos) {
   const horas = (n) => { const m = Math.ceil(n / porTanda) * 15; return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60 ? (m % 60) + " min" : ""}` : `${m} min`; };
   cont.innerHTML = `<div class="card" style="border-left:5px solid #2a56a0;margin-top:14px">
     <h3 style="margin:0 0 4px">Mail de acceso a quienes no entraron (en tandas)</h3>
-    <p class="muted" style="margin:0 0 8px;font-size:13.5px">Manda el mail de acceso a <strong>todas las familias que todavía no entraron a la app</strong> (las que ya recibieron la bienvenida y las que nunca la recibieron; no incluye a las marcadas «solo mail»), de a pocos cada 15 minutos para que la casilla de mail no se bloquee. El mail lleva el link para elegir la contraseña.</p>
+    <p class="muted" style="margin:0 0 8px;font-size:13.5px">Manda el mail de acceso a <strong>los mails que todavía no entraron a la app</strong> (a los que ya les llegó la bienvenida y a los que nunca les llegó; no incluye a los alumnos marcados «solo mail»). Cada dirección se cuenta una sola vez, aunque figure en varios alumnos o en varios contactos de una misma familia. Se manda de a pocos cada 15 minutos para que la casilla de mail no se bloquee. El mail lleva el link para elegir la contraseña.</p>
     ${ctl.pausada ? `<div style="background:#fdecea;border-left:5px solid #b23a2e;border-radius:6px;padding:10px 12px;margin-bottom:10px;font-size:14px"><strong>⛔ La cola se frenó sola.</strong> ${esc(ctl.motivo || "Los últimos mails fallaron.")}<br><span class="muted">Revisá que la casilla de mail esté habilitada y probá con un envío suelto. Después tocá «Reanudar».</span><br><button class="btn" id="cola-reanudar" style="margin-top:8px">Reanudar el envío</button></div>` : ""}
-    <p style="margin:0 0 8px;font-size:14px">Familias que no entraron todavía: <strong>${cand.size}</strong> · En la cola: <strong>${pend.length}</strong> esperando · ${env.length} enviados · ${err.length} con error</p>
+    <p style="margin:0 0 8px;font-size:14px">Mails que todavía no entraron: <strong>${cand.size}</strong> (de ${new Set([...cand.values()].flatMap((c) => c.alumnoIds)).size} alumnos) · En la cola: <strong>${pend.length}</strong> esperando · ${env.length} enviados · ${err.length} con error</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
       <label style="font-size:13px">Mails por tanda <input type="number" id="cola-tanda" min="1" max="100" value="${porTanda}" style="width:64px"></label>
       <button class="btn secondary" id="cola-guardar-tanda">Guardar</button>
-      <button class="btn" id="cola-armar" ${nuevos.length ? "" : "disabled"}>Enviar el mail a ${nuevos.length} familia(s) que no entraron</button>
+      <label style="font-size:13px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="cola-solo-fam" ${ACC_SOLO_FAM ? "checked" : ""}> Saltear las familias donde ya entró alguno de los mails</label>
+      <button class="btn" id="cola-armar" ${nuevos.length ? "" : "disabled"}>Enviar el mail a ${nuevos.length} dirección(es) que no entraron</button>
       ${pend.length ? `<button class="btn secondary" id="cola-cancelar">Cancelar los ${pend.length} que esperan</button>` : ""}
       <span id="cola-msg" class="muted"></span></div>
     <p class="muted" style="font-size:12px;margin:8px 0 0">${nuevos.length ? `Con ${porTanda} por tanda, se terminan de mandar en unas ${horas(nuevos.length)}. ` : ""}Cada tanda sale cada 15 minutos. Si no sabés el límite por hora de tu casilla, dejá 20. Si el mail de bienvenida está en pausa, la cola espera.</p>
   </div>`;
   const msg = (t, c) => { const m = document.getElementById("cola-msg"); if (m) { m.style.color = c || "#6b6b63"; m.innerText = t; } };
   const rec = () => colaAccesoPintar(box, todos);
+  const csf = document.getElementById("cola-solo-fam"); if (csf) csf.onchange = () => { ACC_SOLO_FAM = csf.checked; rec(); };
   const r1 = document.getElementById("cola-reanudar"); if (r1) r1.onclick = async () => { try { await db.collection("configuracion").doc("colaAcceso").set({ pausada: false, motivo: "", reanudadoEn: Date.now() }, { merge: true }); rec(); } catch (e) { msg("No se pudo: " + e.message, "#b23a2e"); } };
   document.getElementById("cola-guardar-tanda").onclick = async () => { const n = Math.max(1, Math.min(100, Number(document.getElementById("cola-tanda").value) || 20)); try { await db.collection("configuracion").doc("colaAcceso").set({ porTanda: n }, { merge: true }); msg("Guardado: " + n + " por tanda.", "#2f6f4e"); setTimeout(rec, 800); } catch (e) { msg("No se pudo: " + e.message, "#b23a2e"); } };
   document.getElementById("cola-armar").onclick = async () => {
-    if (!confirm(`Se va a reenviar el mail de acceso a ${nuevos.length} familia(s), ${porTanda} cada 15 minutos (unas ${horas(nuevos.length)} en total). ¿Seguir?`)) return;
+    if (!confirm(`Se va a reenviar el mail de acceso a ${nuevos.length} dirección(es) de mail, ${porTanda} cada 15 minutos (unas ${horas(nuevos.length)} en total). ¿Seguir?`)) return;
     const b = document.getElementById("cola-armar"); b.disabled = true;
     try {
       let n = 0;
       for (const c of nuevos) { await db.collection("colaAcceso").add({ email: c.email, nombre: c.nombre, alumnoIds: c.alumnoIds, estado: "pendiente", creadoEn: Date.now(), pedidoPor: state.user.email }); n++; if (n % 20 === 0) msg(`Preparando… ${n} de ${nuevos.length}`); }
-      await registrarAuditoria("Reenvío de accesos en tandas", `${n} familias, ${porTanda} por tanda`);
+      await registrarAuditoria("Reenvío de accesos en tandas", `${n} direcciones de mail, ${porTanda} por tanda`);
       rec();
     } catch (e) { msg("Se cortó: " + e.message, "#b23a2e"); b.disabled = false; }
   };
@@ -9636,6 +9641,34 @@ async function matricImprimir(items, titulo) {
     .fila{display:flex;gap:40px;margin-top:4px} .adm{margin-top:10px;border:1px solid #999;padding:6px;font-size:11px} .pie{font-size:9.5px;color:#555;margin-top:10px}</style></head><body>${paginas.join("")}</body></html>`);
   w.document.close(); w.focus(); setTimeout(() => { try { w.print(); } catch (e) {} }, 500);
 }
+
+// ── Familias que solo usan mail: reciben los dos PDF rellenables (ficha de matriculación + declaración jurada de salud) ──
+const PDFMAIL_BASE = "https://iosefcaro.org/legajos/";
+const PDFMAIL_ARCH = [["Ficha-individual-de-matriculacion-rellenable.pdf", "Ficha individual de matriculación"], ["Declaracion-jurada-de-salud-rellenable.pdf", "Declaración jurada de salud"]];
+const PDFMAIL_DIR = { inicial: "nivelinicial@iosefcaro.org", primario: "nivelprimario@iosefcaro.org", sec_m: "nivelmediomujeres@iosefcaro.org", sec_v: "nivelmediovarones@iosefcaro.org", otro: "institucional@iosefcaro.org" };
+function pdfMailEmails(a) { return [...new Set([a.emailContacto, a.emailContacto2].map((e) => String(e || "").trim().toLowerCase()).filter((e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)))]; }
+function pdfMailDirDe(a) {
+  if (a.nivel === "inicial") return PDFMAIL_DIR.inicial;
+  if (a.nivel === "primario") return PDFMAIL_DIR.primario;
+  if (a.nivel === "secundario") { const s = a.seccion || ""; if (/muj|fem|dam|\bf\b/i.test(s) || a.sexo === "F") return PDFMAIL_DIR.sec_m; if (/var|masc|\bm\b/i.test(s) || a.sexo === "M") return PDFMAIL_DIR.sec_v; }
+  return PDFMAIL_DIR.otro;
+}
+function pdfMailArmar(a, dir) {
+  const nom = a.nombre || "su hijo/a";
+  const subject = `Completar la ficha de salud y la ficha de matriculación de ${nom}`.slice(0, 150);
+  const links = PDFMAIL_ARCH.map(([f, t]) => `<li style="margin:6px 0"><a href="${PDFMAIL_BASE}${f}" style="color:#13134F;font-weight:bold">${t}</a></li>`).join("");
+  const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#1e293b;line-height:1.5"><div style="background:#13134F;color:#fff;padding:16px 20px;font-size:18px;font-weight:bold">Colegio R' Iosef Caro</div><div style="padding:18px 20px;border:1px solid #e3e3f0;border-top:0">
+  <p>Estimadas familias:</p>
+  <p>Necesitamos que completen dos documentos obligatorios para <b>${esc(nom)}</b>:</p>
+  <ul style="padding-left:20px">${links}</ul>
+  <p style="margin-bottom:4px"><b>Cómo completarlos</b></p>
+  <ol style="padding-left:20px;margin-top:0"><li>Descarguen los dos archivos PDF.</li><li>Ábranlos en la computadora o, desde el celular, con la aplicación Adobe Acrobat Reader.</li><li>Completen los campos y escriban su nombre en el lugar de la firma.</li><li>Envíenlos completos, respondiendo a este mail o escribiendo a <a href="mailto:${dir}" style="color:#13134F">${dir}</a>.</li></ol>
+  <p>Junto con los archivos, envíen fotos de la libreta sanitaria actualizada, del examen de agudeza visual (Ley N.° 2.223) y del DNI del alumno/a.</p>
+  <p>Si algo no se lee bien, la secretaría se va a comunicar con ustedes.</p>
+  <p style="margin-top:18px">Muchas gracias.<br><b>Colegio R' Iosef Caro</b></p></div></div>`;
+  const text = `Estimadas familias:\n\nNecesitamos que completen dos documentos obligatorios para ${nom}:\n${PDFMAIL_ARCH.map(([f, t]) => `- ${t}: ${PDFMAIL_BASE}${f}`).join("\n")}\n\nCómo completarlos:\n1. Descarguen los dos archivos PDF.\n2. Ábranlos en la computadora o, desde el celular, con la aplicación Adobe Acrobat Reader.\n3. Completen los campos y escriban su nombre en el lugar de la firma.\n4. Envíenlos completos, respondiendo a este mail o escribiendo a ${dir}.\n\nJunto con los archivos, envíen fotos de la libreta sanitaria actualizada, del examen de agudeza visual (Ley N.° 2.223) y del DNI del alumno/a.\n\nSi algo no se lee bien, la secretaría se va a comunicar con ustedes.\n\nMuchas gracias.\nColegio R' Iosef Caro`;
+  return { subject, html, text };
+}
 async function renderMatriculacion(content) {
   content.innerHTML = '<div class="muted">Cargando…</div>'; cmCss();
   let snapAl, snapMt, cfg = null;
@@ -9654,7 +9687,7 @@ async function renderMatriculacion(content) {
   cursos.forEach((c) => c.alumnos.sort((a, b) => (a.nombre || "").localeCompare(b.nombre || "", "es")));
   const nomNivel = (k) => (NIVELES.find((n) => n.key === k) || {}).label || k;
   let habil = new Set((cfg && cfg.activa !== false && cfg.cursos) || []);
-  let cursoSel = "", filtro = "admin", abierto = "";
+  let cursoSel = "", filtro = "admin", abierto = "", incluirEnv = false;
   const hecha = (a) => !!(dd[a.id] && dd[a.id].estado === "completa");
   const admOk = (a) => { const x = adm[a.id] || {}; return !!(x.codigoCliente && x.codigoGrupo && x.fechaRecepcion); };
   const fch = (v) => { const t = new Date(v); return isNaN(t) ? "" : t.toLocaleDateString("es-AR"); };
@@ -9698,8 +9731,40 @@ async function renderMatriculacion(content) {
               <label style="font-size:12px">Código de grupo de clientes<br><input id="ma-gru" value="${esc(ad.codigoGrupo || "")}" maxlength="40"></label>
               <label style="font-size:12px">Fecha de recepción<br><input id="ma-fec" type="date" value="${esc(ad.fechaRecepcion || new Date().toISOString().slice(0, 10))}"></label>
               <button class="cm-btn" id="ma-ok">Guardar</button> <button class="cm-btn sec" id="ma-x">Cerrar</button> <span id="ma-msg" class="muted"></span></div></td></tr>` : ""}`; }).join("") || '<tr><td colspan="5" class="muted">No hay nadie en este filtro.</td></tr>'}</tbody></table>`}
-      </div></div>`;
+      </div>
+      ${(() => {
+        const sm = alum.filter((x) => x.a.soloMail && !hecha(x.a) && pdfMailEmails(x.a).length);
+        const sinMail = alum.filter((x) => x.a.soloMail && !hecha(x.a) && !pdfMailEmails(x.a).length).length;
+        const nuevos = sm.filter((x) => !x.a.pdfMail), previos = sm.length - nuevos.length;
+        const dest = (incluirEnv ? sm : nuevos).length;
+        return `<div class="cm-card" style="margin-top:14px"><strong>3. Familias que solo usan mail</strong>
+        <p class="muted" style="margin:4px 0 8px">Les llega un mail con los dos PDF rellenables (ficha de matriculación y declaración jurada de salud) para que los descarguen, los completen y los reenvíen a la secretaría de su nivel. Alcanza a las familias marcadas «solo mail» en los cursos habilitados que todavía no completaron la ficha.</p>
+        <p style="margin:6px 0">Para enviar ahora: <b>${dest}</b> familia(s)${previos ? ` · ya recibieron el mail: ${previos}` : ""}${sinMail ? ` · sin mail cargado: ${sinMail}` : ""}</p>
+        ${previos ? `<label style="font-size:13px;display:inline-flex;gap:6px;align-items:center;margin:4px 0;width:auto"><input type="checkbox" style="width:auto" id="pm-reenv" ${incluirEnv ? "checked" : ""}> Volver a enviarlo también a las que ya lo recibieron</label>` : ""}
+        <p style="margin-top:8px"><button class="cm-btn" id="pm-enviar" ${dest ? "" : "disabled"}>Enviar el mail con los PDF a ${dest} familia(s)</button> <span id="pm-msg" class="muted"></span></p></div>`;
+      })()}</div>`;
     const $ = (q) => content.querySelector(q);
+    const pmR = $("#pm-reenv"); if (pmR) pmR.onchange = () => { incluirEnv = pmR.checked; pintar(); };
+    const pmB = $("#pm-enviar");
+    if (pmB) pmB.onclick = async () => {
+      const sm = alum.filter((x) => x.a.soloMail && !hecha(x.a) && pdfMailEmails(x.a).length && (incluirEnv || !x.a.pdfMail));
+      const nMails = sm.reduce((t, x) => t + pdfMailEmails(x.a).length, 0), msg = $("#pm-msg");
+      if (!sm.length || !confirm(`Se van a enviar ${nMails} mail(s) a ${sm.length} familia(s) que solo usan mail, con los dos PDF para completar. ¿Enviar ahora?`)) return;
+      pmB.disabled = true; let ok = 0, fallo = 0;
+      try {
+        for (const x of sm) {
+          const dir = pdfMailDirDe(x.a), m = pdfMailArmar(x.a, dir); let alguno = false;
+          for (const to of pdfMailEmails(x.a)) {
+            try { await db.collection("mail").add({ to, message: m, creadoEn: Date.now(), origen: "respuesta-solicitud" }); ok++; alguno = true; } catch (e) { fallo++; if (fallo === 1) console.warn("Mail con PDF no enviado:", e.message); }
+          }
+          if (alguno) { try { const pm = { fecha: new Date().toISOString(), por: state.user.email }; await db.collection("alumnos").doc(x.a.id).update({ pdfMail: pm }); x.a.pdfMail = pm; } catch (e) {} }
+          msg.style.color = "#6b6b63"; msg.innerText = `Enviando… ${ok} mail(s)`;
+        }
+        try { await registrarAuditoria("Mail con PDF de ficha y declaración jurada (solo mail)", `${ok} mails a ${sm.length} familias${fallo ? `, ${fallo} con error` : ""}`); } catch (e) {}
+      } catch (e) { fallo++; }
+      pintar(); const m2 = content.querySelector("#pm-msg");
+      if (m2) { m2.style.color = fallo ? "#b23a2e" : "#2f6f4e"; m2.innerText = fallo ? `Se enviaron ${ok} mail(s); ${fallo} no se pudieron enviar. Probá de nuevo.` : `Listo: se enviaron ${ok} mail(s).`; }
+    };
     content.querySelectorAll("[data-todos]").forEach((a) => a.onclick = (e) => { e.preventDefault(); cursos.filter((c) => c.nivel === a.dataset.todos).forEach((c) => habil.add(c.seccion)); pintar(); });
     content.querySelectorAll("[data-nada]").forEach((a) => a.onclick = (e) => { e.preventDefault(); cursos.filter((c) => c.nivel === a.dataset.nada).forEach((c) => habil.delete(c.seccion)); pintar(); });
     content.querySelectorAll("input[data-c]").forEach((i) => i.onchange = () => { if (i.checked) habil.add(i.dataset.c); else habil.delete(i.dataset.c); });
@@ -20418,7 +20483,9 @@ window.__capaIniciar=async function(inicio){
  const h=location.hash.slice(1);if(EQUIPOS[h])elegir(h);else TEAM=localStorage.getItem('capaNivel');
  if(!EQUIPOS[TEAM]){TEAM=null;await elegirNivel();}
  const e=EQUIPOS[TEAM],nk=window.CAPA.NIVK[TEAM].toLowerCase();
- const u=S['usuarios/demo'];if(u){u.niveles={};u.niveles[nk]=true;u.modulos=u.modulos||{};delete u.modulos.msg_institucional;u.modulos[{inicial:'msg_inicial',primaria:'msg_primario',secv:'msg_sec_m',secm:'msg_sec_f'}[TEAM]]=true;}
+ const u=S['usuarios/demo'];if(u){u.niveles={};u.niveles[nk]=true;u.modulos=u.modulos||{};delete u.modulos.msg_institucional;u.modulos[{inicial:'msg_inicial',primaria:'msg_primario',secv:'msg_sec_m',secm:'msg_sec_f'}[TEAM]]=true;
+  const ms=Object.keys(S).filter(k=>/^materias\/[^/]+$/.test(k)&&S[k].nivel===nk).map(k=>k.split('/')[1]);
+  u.asignacionesNotas=ms.map(id=>({materiaId:id,seccion:'todas'}));u.materiasPermitidas=ms;}
  inicio();
  await Store.init();Store.sub(onSnap);
 };
